@@ -1,0 +1,77 @@
+# Design — The Walking Dead Watch Log
+
+<!-- impeccable:design-schema 1 -->
+<!-- Documented from the built world (2026-10-05), seed TWD-FIELD-LOG -->
+
+## World
+
+A survivor's field log for a Walking Dead rewatch record. Dark graphite paper,
+warm ink, one oxblood accent. An archival ledger, deliberately NOT the
+neon-on-black "dark hacker" default. Code-led build (no comp). Product truth in
+PRODUCT.md; this file owns the visual system only.
+
+## Palette
+
+| Token | Hex | Role |
+|---|---|---|
+| `--bg` | `#16120e` | ground (warm near-black graphite) |
+| `--paper` | `#1c1712` | primary panel |
+| `--paper2` | `#231d16` | raised panel (next-entry card, nav) |
+| `--paper3` | `#2a231b` | active nav background |
+| `--ink` | `#e8e1d5` | primary text (warm off-white) |
+| `--ink-dim` | `#a69b8c` | secondary text |
+| `--ink-faint` | `#83786a` | tertiary / disclaimers |
+| `--rule` | `#332a21` | hairline |
+| `--rule-strong` | `#4b4033` | strong hairline / track |
+| `--accent` | `#a84a31` | oxblood — watched state + primary action |
+| `--accent-deep` | `#7e3a28` | accent active/darker |
+| `--on-accent` | `#f7f0e6` | text on accent |
+| `--ochre` | `#b8995a` | estimated-placement markers + progress fills |
+| `--ochre-deep` | `#8a7440` | ochre borders |
+
+Two accents only, both desaturated. Oxblood = the single "done/action" color;
+ochre = "estimated/uncertain". No other hues. A faint paper grain (inline SVG
+feTurbulence, opacity .085) sits over the ground; no scanlines, no gradients.
+
+## Type
+
+Self-hosted, two families only:
+- **Staatliches** (400) — the display voice: h1, the big %, metric figures,
+  section titles, buttons, stamps. All-caps condensed, archival.
+- **Public Sans** (400/600/800) — body and UI text. Tabular numerals
+  (`font-variant-numeric:tabular-nums`) on all data.
+
+No system font as display; body falls back to the platform sans. `h1` is the
+only "heading" that speaks; there are no kicker/eyebrow labels.
+
+## Components & rules
+
+- **Cards are ruled sheets, not rounded tiles.** radius is 2px everywhere;
+  hairline `--rule` borders; adjacent cells share a single border via 1px gap
+  on a `--rule` grid background. No drop shadows except the mobile bottom nav.
+- **Progress** = a flat 4px rule filled in `--accent` (overall) / `--ochre`
+  (per-series, per-season). No rings, no conic gradients, no glow.
+- **Watched state** = oxblood fill on the checkbox + strikethrough + reduced
+  opacity. Not color-alone.
+- **Primary action** ("Mark watched") = oxblood filled, Staatliches caps.
+  Secondary = hairline ink outline.
+- **Next-entry card** = hairline panel with an oxblood "NEXT ENTRY" stamp label,
+  series name in ochre caps, then the title.
+- **Confidence markers** are plain small-caps words (`high` / `estimated` /
+  `verified` / `runtime`), ochre for high, ink for estimated — never ● / ◆ / ✓.
+- **Icons** are inline stroke SVGs (home, play, grid, bars, back, close),
+  consistent stroke. No emoji, no unicode glyphs as an icon system.
+
+## Bans (from craft floor, honoured)
+
+No gradient text; no glass/blur decoration; no neon glow; no kicker/eyebrow
+above a heading; no side-tab accent border >1px; no conic progress rings; no
+hard offset shadows; no monospace-as-costume; no system display face.
+
+## Data-safety note
+
+The 426-item dataset and all app logic live on a single source line that must
+stay byte-intact. Visual changes touch only the `<style>` block, the static
+body markup, and five template/copy strings in the inline script — never the
+data line. Fonts are bundled under `./fonts/` and precached by the service
+worker (`twd-v8-rc5`).

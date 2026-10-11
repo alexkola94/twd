@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16120e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TWD">
+<meta name="mobile-web-app-capable" content="yes">
+<title>The Walking Dead · Watch Log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:'Staatliches';src:url('./fonts/staatliches-latin-400-normal.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Public Sans';src:url('./fonts/public-sans-latin-400-normal.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Public Sans';src:url('./fonts/public-sans-latin-600-normal.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Public Sans';src:url('./fonts/public-sans-latin-800-normal.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+
+:root{
+  --bg:#16120e; --paper:#1c1712; --paper2:#231d16; --paper3:#2a231b;
+  --ink:#e8e1d5; --ink-dim:#a69b8c; --ink-faint:#83786a;
+  --rule:#332a21; --rule-strong:#4b4033;
+  --accent:#a84a31; --accent-deep:#7e3a28; --on-accent:#f7f0e6;
+  --ochre:#b8995a; --ochre-deep:#8a7440;
+  --stamp:#e8e1d5;
+}
+
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0; color:var(--ink); background:var(--bg);
+  font-family:'Public Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  font-size:16px; line-height:1.5; min-height:100vh;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+body::before{ /* paper grain, faint */
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.085; z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection{background:var(--accent); color:var(--on-accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:2px}
+input,button{font:inherit; color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--rule-strong);border:3px solid var(--bg);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+.app{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(96px + env(safe-area-inset-bottom));position:relative;z-index:1}
+
+/* ---------- log head ---------- */
+.loghead{padding:6px 0 22px;border-bottom:1px solid var(--rule)}
+.logmark{
+  display:inline-flex;align-items:center;gap:8px;font-family:'Staatliches';
+  font-size:15px;letter-spacing:.14em;color:var(--ink-dim);margin-bottom:14px;
+}
+.logmark i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;
+  border:1px solid var(--rule-strong);border-radius:2px;color:var(--accent);font-size:12px;letter-spacing:.08em}
+h1{
+  font-family:'Staatliches';font-weight:400;margin:0;font-size:clamp(38px,11vw,60px);
+  line-height:.94;letter-spacing:.02em;color:var(--ink);text-transform:uppercase;
+}
+.logsub{margin:8px 0 0;color:var(--ink-dim);font-size:13px;letter-spacing:.02em}
+.logsub b{color:var(--ink);font-weight:600}
+
+/* ---------- ledger (progress) ---------- */
+.ledger{margin-top:20px;border:1px solid var(--rule);background:var(--paper);padding:18px 18px 14px}
+.ledger-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.pct{
+  font-family:'Staatliches';font-size:clamp(52px,16vw,84px);line-height:.9;color:var(--ink);
+  letter-spacing:.01em;font-variant-numeric:lining-nums;
+}
+.ledger-meta{text-align:right;color:var(--ink-dim);font-size:12px;line-height:1.7;font-variant-numeric:tabular-nums}
+.ledger-meta span{display:block}
+.rulebar{height:4px;background:var(--rule-strong);margin:14px 0 16px;overflow:hidden}
+.rulebar>div{height:100%;background:var(--accent);width:0;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--rule);padding-top:14px}
+.metric{padding:0 12px;border-right:1px solid var(--rule)}
+.metric:first-child{padding-left:0}
+.metric:last-child{border-right:0;padding-right:0}
+.metric b{display:block;font-family:'Staatliches';font-weight:400;font-size:26px;color:var(--ink);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.metric span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+
+/* ---------- next entry card ---------- */
+.nextcard{margin-top:16px;border:1px solid var(--rule-strong);background:var(--paper2);padding:16px 18px 18px}
+.stamp{font-family:'Staatliches';font-size:11px;letter-spacing:.22em;color:var(--accent);text-transform:uppercase;margin-bottom:12px}
+.seriesMark{font-family:'Staatliches';font-size:15px;letter-spacing:.1em;color:var(--ochre);text-transform:uppercase;margin-bottom:4px}
+.hcTitle{font-size:20px;font-weight:600;line-height:1.25;color:var(--ink);letter-spacing:.01em}
+.actions{display:flex;gap:10px;margin-top:16px}
+.primary,.secondary{
+  border-radius:2px;padding:12px 16px;font-family:'Staatliches';font-weight:400;
+  font-size:14px;letter-spacing:.12em;text-transform:uppercase;border:0;
+}
+.primary{background:var(--accent);color:var(--on-accent)}
+.primary:active{background:var(--accent-deep)}
+.primary:disabled{background:var(--rule);color:var(--ink-faint);cursor:default}
+.secondary{background:transparent;color:var(--ink);border:1px solid var(--rule-strong)}
+.secondary:active{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- activity ---------- */
+.activity{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px;border:1px solid var(--rule);background:var(--paper)}
+.act{padding:12px 6px;text-align:center;border-right:1px solid var(--rule)}
+.act:last-child{border-right:0}
+.act b{display:block;font-family:'Staatliches';font-weight:400;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.act span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+
+/* ---------- recently watched ---------- */
+.recent{margin:22px 0 0}
+.recent h3{font-family:'Staatliches';font-weight:400;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin:0 0 10px}
+.recentbox{display:flex;gap:1px;overflow-x:auto;border:1px solid var(--rule);background:var(--rule);scrollbar-width:none}
+.recentbox::-webkit-scrollbar{display:none}
+.recentitem{min-width:170px;flex:0 0 auto;background:var(--paper);padding:11px 12px;font-size:11px;color:var(--ink-dim);line-height:1.5}
+.recentitem b{color:var(--ink);font-weight:600;display:block;margin-bottom:2px}
+
+/* ---------- series / season progress ---------- */
+.seriesTitle{font-family:'Staatliches';font-weight:400;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin:26px 0 2px}
+.sectionLabel{font-family:'Staatliches';font-weight:400;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin:26px 0 2px}
+.seriesgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--rule);background:var(--rule)}
+.seriescard{min-width:0;background:var(--paper);padding:11px 14px 12px;display:block}
+.seriescard b{font-size:12px;font-weight:800;letter-spacing:.03em;color:var(--ink);display:block}
+.seriescard span{font-size:10px;color:var(--ink-faint);font-variant-numeric:tabular-nums;display:block;margin-top:3px}
+.seriescard.current{box-shadow:inset 3px 0 0 var(--accent)}
+.mini{height:3px;background:var(--rule);margin-top:9px;overflow:hidden}
+.mini>div{height:100%;background:var(--ochre);transition:width .4s}
+.seriescard.current .mini>div{background:var(--accent)}
+
+.seasonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--rule);background:var(--rule)}
+.seasonCard{min-width:0;background:var(--paper);padding:11px 13px;position:relative}
+.seasonCard.complete{box-shadow:inset 3px 0 0 var(--accent)}
+.seasonCard .sn{font-family:'Staatliches';font-size:13px;letter-spacing:.04em;color:var(--ink);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:40px}
+.seasonCard .ss{font-size:10px;color:var(--ink-faint);margin-top:3px;font-variant-numeric:tabular-nums}
+.ring{position:absolute;top:12px;right:13px;margin:0}
+.ring span{font-family:'Staatliches';font-size:13px;color:var(--ochre)}
+.seasonCard.complete .ring span{color:var(--accent)}
+
+/* ---------- sticky search / filters ---------- */
+.sticky{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 0 8px;margin-top:24px;border-bottom:1px solid var(--rule)}
+.controls{display:grid;grid-template-columns:1fr 48px;gap:10px}
+.search,.tool{border:1px solid var(--rule-strong);background:var(--paper);color:var(--ink);border-radius:2px;height:46px}
+.search{padding:0 13px;outline:none;font-size:15px}
+.search::placeholder{color:var(--ink-faint)}
+.search:focus{border-color:var(--accent)}
+.tool{display:grid;place-items:center;font-weight:800}
+.tool svg{width:20px;height:20px;stroke:var(--ink-dim)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filter{border:1px solid var(--rule-strong);background:transparent;color:var(--ink-dim);border-radius:2px;padding:6px 12px;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.04em}
+.filter.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:800}
+
+/* ---------- episode list ---------- */
+section.era{margin-top:22px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 8px}
+.sh h2{margin:0;font-family:'Staatliches';font-weight:400;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.sh>span{font-size:11px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.eraToggle{border:0;background:transparent;color:inherit;padding:0;text-align:left}
+.eraArrow{display:inline-block;width:0;height:0;margin-right:7px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--ink-dim);transition:transform .18s;vertical-align:middle}
+.era.collapsed .eraArrow{transform:rotate(-90deg)}
+.era.collapsed .eraBody{display:none}
+.era.collapsed .sbar{display:none}
+.sbar{height:2px;background:var(--rule);margin:0 0 8px;overflow:hidden}
+.sbar div{height:100%;background:var(--ochre)}
+.badge{display:inline-block;border:1px solid var(--accent);color:var(--accent);font-family:'Staatliches';font-size:9px;letter-spacing:.14em;border-radius:2px;padding:2px 6px;margin-left:8px;vertical-align:2px}
+.ep{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--rule);border-bottom:0;padding:12px 14px}
+.ep.first{border-radius:2px 2px 0 0}
+.ep.last{border-bottom:1px solid var(--rule);border-radius:0 0 2px 2px}
+.ep.first.last{border-radius:2px}
+.ep.done{opacity:.45}
+.ep.done .et{text-decoration:line-through;text-decoration-color:var(--ink-faint)}
+.cb{appearance:none;width:20px;height:20px;border:1.5px solid var(--rule-strong);border-radius:2px;display:grid;place-content:center;margin:0;cursor:pointer;background:transparent}
+.cb:checked{background:var(--accent);border-color:var(--accent)}
+.cb:checked::after{content:"";width:10px;height:6px;border-left:2px solid var(--on-accent);border-bottom:2px solid var(--on-accent);transform:rotate(-45deg) translateY(-1px)}
+.et{font-size:14px;line-height:1.4;color:var(--ink)}
+.n{font-family:'Staatliches';font-size:11px;letter-spacing:.06em;color:var(--ochre);margin-right:8px;font-variant-numeric:tabular-nums}
+.epmeta{display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap}
+.tiny{font-size:9px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--rule-strong);border-radius:2px;padding:2px 6px;color:var(--ink-dim);font-weight:600}
+.tiny.qhigh{color:var(--ochre);border-color:var(--ochre-deep)}
+.tiny.qest{color:var(--ink-dim)}
+.empty{text-align:center;color:var(--ink-faint);padding:48px 20px;font-size:14px}
+
+/* ---------- footer / provenance ---------- */
+.provenance{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule);color:var(--ink-faint);font-size:11px;line-height:1.7}
+.provenance b{color:var(--ink-dim);font-weight:600}
+.footer{text-align:center;color:var(--ink-faint);font-size:10px;margin:34px 0 0;letter-spacing:.02em}
+
+/* ---------- bottom nav ---------- */
+.bottomnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:min(calc(100% - 24px),560px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--paper2);border:1px solid var(--rule-strong);border-radius:2px;padding:5px;box-shadow:0 6px 18px #0008}
+.navb{border:0;background:transparent;color:var(--ink-faint);padding:8px 4px 7px;border-radius:2px;font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:3px}
+.navb svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.navb.active{color:var(--ink);background:var(--paper3);box-shadow:inset 0 2px 0 var(--accent)}
+
+/* ---------- views ---------- */
+.view{display:none}
+.view.active{display:block}
+.backbtn{border:1px solid var(--rule-strong);background:transparent;color:var(--ink-dim);border-radius:2px;padding:9px 13px;margin:6px 0 16px;font-family:'Staatliches';font-size:13px;letter-spacing:.1em;text-transform:uppercase;display:inline-flex;align-items:center;gap:7px}
+.backbtn::before{content:"";width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:2px}
+.browserHead{margin:4px 0 16px;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.browserHead h2{margin:0;font-family:'Staatliches';font-weight:400;font-size:30px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
+.browserHead p{margin:6px 0 0;color:var(--ink-dim);font-size:12px}
+.browseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--rule);background:var(--rule)}
+.browseCard{min-width:0;border:0;background:var(--paper);border-radius:0;padding:13px 14px;color:var(--ink);text-align:left}
+.browseCard b{display:block;font-family:'Staatliches';font-weight:400;font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.browseCard span{font-size:10px;color:var(--ink-faint);display:block;margin-top:4px;font-variant-numeric:tabular-nums}
+.browseCard .mini{margin-top:10px}
+
+.heatmap{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:12px}
+.heat{aspect-ratio:1;border-radius:1px;background:var(--paper3)}
+.heat.h1{background:var(--ochre-deep)}
+.heat.h2{background:var(--ochre)}
+.heat.h3{background:var(--accent-deep)}
+.heat.h4{background:var(--accent)}
+.statsHero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--rule);background:var(--rule)}
+.bigstat{background:var(--paper);padding:14px}
+.bigstat b{font-family:'Staatliches';font-weight:400;font-size:30px;display:block;color:var(--ink);font-variant-numeric:tabular-nums}
+.bigstat span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+.undo{width:100%;margin-top:16px;border:1px solid var(--rule-strong);background:transparent;color:var(--ink-dim);border-radius:2px;padding:12px;font-family:'Staatliches';font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.undo:active{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- QA / data notes ---------- */
+.qaLegend{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.qtag{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:2px;padding:4px 8px;border:1px solid var(--rule-strong);color:var(--ink-dim)}
+.qtag.qhigh{color:var(--ochre);border-color:var(--ochre-deep)}
+.qtag.qest{color:var(--ink-faint)}
+.qaNote{border:1px solid var(--rule);background:var(--paper);padding:12px 14px;margin:10px 0;color:var(--ink-dim);font-size:11px;line-height:1.6}
+.qaNote b{color:var(--ink);font-weight:600}
+
+/* ---------- dialog ---------- */
+dialog{width:min(92vw,460px);background:var(--paper2);color:var(--ink);border:1px solid var(--rule-strong);border-radius:2px;padding:20px}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 6px;font-family:'Staatliches';font-weight:400;font-size:20px;letter-spacing:.04em;text-transform:uppercase}
+.db{width:100%;padding:12px;margin-top:8px;border:1px solid var(--rule-strong);border-radius:2px;background:var(--paper);color:var(--ink);font-size:14px}
+.danger{color:#e08a7a;border-color:#6b3a30}
+.muted{color:var(--ink-dim)}
+
+/* ---------- iOS hint ---------- */
+.iosHint{display:none;position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;background:var(--paper2);border:1px solid var(--rule-strong);border-radius:2px;padding:12px 14px;box-shadow:0 15px 40px #000c;font-size:11px;color:var(--ink-dim);line-height:1.6}
+.iosHint b{color:var(--ink)}
+.iosHint button{float:right;border:0;background:transparent;color:var(--accent);font-size:14px}
+
+@media(min-width:720px){
+  .seriesgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seasonGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .browseGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .statsHero{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* ---------- motion (field-log stamp) ---------- */
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@keyframes stampIn{0%{opacity:0;transform:scale(1.16) rotate(-2.5deg)}60%{opacity:1;transform:scale(.97) rotate(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes checkIn{0%{transform:rotate(-45deg) translateY(-1px) scale(0);opacity:0}70%{transform:rotate(-45deg) translateY(-1px) scale(1.25);opacity:1}100%{transform:rotate(-45deg) translateY(-1px) scale(1);opacity:1}}
+@keyframes cardStamp{0%{transform:scale(1)}35%{transform:scale(1.015)}100%{transform:scale(1)}}
+.logmark i{animation:stampIn .4s cubic-bezier(.2,.8,.2,1) both}
+h1{animation:stampIn .5s cubic-bezier(.2,.8,.2,1) both .04s}
+.cb:checked::after{animation:checkIn .26s cubic-bezier(.2,.9,.3,1.35) both}
+.nextcard.stamped{animation:cardStamp .35s ease}
+.primary,.secondary{transition:transform .08s ease,background .12s ease,color .12s ease,border-color .12s ease}
+.primary:active,.secondary:active{transform:scale(.97)}
+.navb{transition:color .15s ease,background .15s ease}
+.seriescard,.seasonCard,.browseCard{transition:background .15s ease}
+@media(hover:hover){.seriescard:hover,.seasonCard:hover,.browseCard:hover{background:var(--paper2)}}
+/* completion state */
+.nextcard.complete .stamp{display:none}
+.nextcard.complete .actions{display:none}
+.nextcard.complete .seriesMark{color:var(--accent)}
+</style>
+</head>
+<body>
+<!-- ===== DIRECTION CONTRACT (seed: TWD-FIELD-LOG) =====
+THESIS: a private Walking Dead rewatch record rendered as a survivor's field log —
+dark graphite paper, warm ink, one dried-blood accent — an archival ledger, not a
+dashboard. Refuses the neon-on-black "dark hacker" default outright.
+OWN-WORLD: warm near-black graphite ground; ink-on-paper panels with a faint grain
+and hairline rules instead of rounded cards; one oxblood accent (#b0533a) reserved
+for "watched"/the primary action; a muted ochre for estimated-placement markers.
+Display = Staatliches (stenciled archival caps); body = Public Sans. Stamps and
+rules, no glass, no glow, no gradient decoration, no kicker eyebrow.
+STORY: you open it, see how far you've come (a stamped %, "N of 426"), the next
+entry waiting, and the record below — a log you keep, not a product that gamifies.
+FIRST VIEWPORT: a logbook head (mark + "The Walking Dead / watch log"), then the
+progress ledger (large stamped %, hairline rule, three figures), then the next-entry
+card with one primary action. No hero gradient, no eyebrow.
+FORM: code-led build (no comp); seed key TWD-FIELD-LOG.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish
+review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+===== END CONTRACT ===== -->
+<div class="app">
+
+<header class="loghead">
+  <div class="logmark"><i>TWD</i></div>
+  <h1>The Walking <br>Dead</h1>
+  <div class="logsub"><b>chronological</b> watch log · 426 entries</div>
+</header>
+
+<div id="homeView" class="view active">
+
+  <div class="ledger">
+    <div class="ledger-head">
+      <div class="pct" id="pct">0%</div>
+      <div class="ledger-meta"><span id="counter"></span><span id="remaining"></span></div>
+    </div>
+    <div class="rulebar"><div id="mainbar"></div></div>
+    <div class="metrics">
+      <div class="metric"><b id="hours">—</b><span>hours left</span></div>
+      <div class="metric"><b id="days">—</b><span>est. finish</span></div>
+      <div class="metric"><b id="seriesDone">—</b><span>series done</span></div>
+    </div>
+  </div>
+
+  <div class="nextcard" id="heroContinue">
+    <div class="stamp">next entry</div>
+    <div class="seriesMark" id="seriesMark"></div>
+    <div class="hcTitle" id="hcTitle"></div>
+    <div class="hcShow" id="hcShow" hidden></div>
+    <div class="nexttext" id="nextText" hidden></div>
+    <div class="actions">
+      <button class="primary" id="mark">Mark watched</button>
+      <button class="secondary" id="jump">Find in list</button>
+      <button class="secondary" id="hcButton" hidden></button>
+    </div>
+  </div>
+
+  <div class="activity">
+    <div class="act"><b id="todayCount">0</b><span>today</span></div>
+    <div class="act"><b id="weekCount">0</b><span>7 days</span></div>
+    <div class="act"><b id="watchedHours">0h</b><span>watched</span></div>
+    <div class="act"><b id="streak">0</b><span>streak</span></div>
+  </div>
+
+  <div class="recent" id="recentWrap"><h3>Recently watched</h3><div class="recentbox" id="recentBox"></div></div>
+
+  <h3 class="seriesTitle">Progress by series</h3>
+  <div class="seriesgrid" id="seriesGrid"></div>
+
+  <h3 class="sectionLabel">Season progress</h3>
+  <div class="seasonGrid" id="seasonGrid"></div>
+
+  <div class="qaNote"><b>Data policy</b> — episode titles are marked verified only when checked against a source; viewing-time totals may use runtime estimates where a clean runtime is unavailable.<br><br><b>Chronology</b> — canon facts are kept separate from estimated placements. The Walking Dead has no single official scene-by-scene timeline; flashbacks and parallel events make some placements approximate.</div>
+  <div class="qaLegend"><span class="qtag qhigh">high</span><span class="qtag qest">estimated placement</span></div>
+
+  <div class="sticky">
+    <div class="controls">
+      <input class="search" id="search" placeholder="Search the log">
+      <button class="tool" id="tool" aria-label="Tools"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    </div>
+    <div class="filters">
+      <button class="filter on" data-f="all">All</button>
+      <button class="filter" data-f="todo">Unwatched</button>
+      <button class="filter" data-f="done">Watched</button>
+    </div>
+  </div>
+
+  <main id="list"></main>
+
+  <nav class="bottomnav">
+    <button class="navb active" id="navHome"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+    <button class="navb" id="navNext"><svg viewBox="0 0 24 24"><path d="M7 4l10 8-10 8z"/></svg>Next</button>
+    <button class="navb" id="navBrowse"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Browse</button>
+    <button class="navb" id="navStats"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Stats</button>
+  </nav>
+
+  <div class="provenance"><b id="dataHealth">426 entries</b> · stored on this device · no account · v8 RC</div>
+  <div class="footer">The Walking Dead watch log · progress saved locally</div>
+</div>
+
+<div id="browseView" class="view">
+  <button class="backbtn" data-home>Home</button>
+  <div class="browserHead"><h2>Series</h2><p>Browse by series, season and episode.</p></div>
+  <div class="browseGrid" id="browseGrid"></div>
+  <div id="seasonBrowser"></div>
+</div>
+
+<div id="statsView" class="view">
+  <button class="backbtn" data-home>Home</button>
+  <div class="browserHead"><h2>Statistics</h2><p>Computed from your local watch history.</p></div>
+  <div class="statsHero">
+    <div class="bigstat"><b id="stTotal">0</b><span>watched</span></div>
+    <div class="bigstat"><b id="stHours">0h</b><span>hours</span></div>
+    <div class="bigstat"><b id="stDays">0</b><span>active days</span></div>
+    <div class="bigstat"><b id="stStreak">0</b><span>day streak</span></div>
+  </div>
+  <h3 class="sectionLabel">Activity · 6 months</h3>
+  <div class="heatmap" id="heatmap"></div>
+  <button class="undo" id="undoBtn">Undo last watched</button>
+  <h3 class="sectionLabel">Series breakdown</h3>
+  <div class="seriesgrid" id="statsSeries"></div>
+</div>
+
+</div>
+
+<div class="iosHint" id="iosHint"><button onclick="this.parentElement.style.display='none'" aria-label="Dismiss">✕</button><b>Install on iPhone</b><br>Safari → Share → Add to Home Screen</div>
+
+<dialog id="dlg">
+  <h3>Log tools</h3>
+  <div class="muted" style="font-size:11px">Back up your progress or move it to another device.</div>
+  <button class="db" id="exportB">Export backup</button>
+  <button class="db" id="importB">Import backup</button>
+  <button class="db danger" id="resetB">Reset progress</button>
+  <button class="db" onclick="dlg.close()">Close</button>
+  <input hidden type="file" accept=".json" id="fi">
+</dialog>
+
+<script>
+const sections=[{"title": "2010 — THE OUTBREAK BEGINS", "items": [{"id": 1, "text": "Tales of the Walking Dead — S01E02 — \"Blair/Gina\"", "show": "Tales of the Walking Dead", "season": 1, "episode": 2, "title": "Blair/Gina", "runtime": 46}, {"id": 2, "text": "The Walking Dead: Torn Apart — Part 01", "show": "The Walking Dead: Torn Apart", "runtime": 8}, {"id": 3, "text": "The Walking Dead: Torn Apart — Part 02", "show": "The Walking Dead: Torn Apart", "runtime": 8}, {"id": 4, "text": "The Walking Dead: Torn Apart — Part 03", "show": "The Walking Dead: Torn Apart", "runtime": 8}, {"id": 5, "text": "The Walking Dead: Torn Apart — Part 04", "show": "The Walking Dead: Torn Apart", "runtime": 8}, {"id": 6, "text": "The Walking Dead: Torn Apart — Part 05", "show": "The Walking Dead: Torn Apart", "runtime": 8}, {"id": 7, "text": "The Walking Dead: Torn Apart — Part 06", "show": "The Walking Dead: Torn Apart", "runtime": 8}, {"id": 8, "text": "Fear the Walking Dead — S01E01", "show": "Fear the Walking Dead", "season": 1, "episode": 1, "title": "Pilot", "runtime": 64}, {"id": 9, "text": "Fear the Walking Dead — S01E02", "show": "Fear the Walking Dead", "season": 1, "episode": 2, "title": "So Close, Yet So Far", "runtime": 43}, {"id": 10, "text": "Fear the Walking Dead — S01E03", "show": "Fear the Walking Dead", "season": 1, "episode": 3, "title": "The Dog", "runtime": 48}, {"id": 11, "text": "Fear the Walking Dead: Flight 462 — Part 01", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 12, "text": "Fear the Walking Dead: Flight 462 — Part 02", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 13, "text": "Fear the Walking Dead: Flight 462 — Part 03", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 14, "text": "Fear the Walking Dead: Flight 462 — Part 04", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 15, "text": "Fear the Walking Dead: Flight 462 — Part 05", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 16, "text": "Fear the Walking Dead: Flight 462 — Part 06", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 17, "text": "Fear the Walking Dead: Flight 462 — Part 07", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 18, "text": "Fear the Walking Dead: Flight 462 — Part 08", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 19, "text": "Fear the Walking Dead: Flight 462 — Part 09", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 20, "text": "Fear the Walking Dead: Flight 462 — Part 10", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 21, "text": "Fear the Walking Dead: Flight 462 — Part 11", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 22, "text": "Fear the Walking Dead: Flight 462 — Part 12", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 23, "text": "Fear the Walking Dead: Flight 462 — Part 13", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 24, "text": "Fear the Walking Dead: Flight 462 — Part 14", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 25, "text": "Fear the Walking Dead: Flight 462 — Part 15", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 26, "text": "Fear the Walking Dead: Flight 462 — Part 16", "show": "Fear the Walking Dead: Flight 462", "runtime": 8}, {"id": 27, "text": "Fear the Walking Dead — S01E04", "show": "Fear the Walking Dead", "season": 1, "episode": 4, "title": "Not Fade Away", "runtime": 43}, {"id": 28, "text": "Fear the Walking Dead — S01E05", "show": "Fear the Walking Dead", "season": 1, "episode": 5, "title": "Cobalt", "runtime": 43}, {"id": 29, "text": "Fear the Walking Dead — S01E06", "show": "Fear the Walking Dead", "season": 1, "episode": 6, "title": "The Good Man", "runtime": 51}, {"id": 30, "text": "Fear the Walking Dead: Dead in the Water — Part 01", "show": "Fear the Walking Dead: Dead in the Water", "runtime": 8}, {"id": 31, "text": "Fear the Walking Dead: Dead in the Water — Part 02", "show": "Fear the Walking Dead: Dead in the Water", "runtime": 8}, {"id": 32, "text": "Fear the Walking Dead: Dead in the Water — Part 03", "show": "Fear the Walking Dead: Dead in the Water", "runtime": 8}, {"id": 33, "text": "Fear the Walking Dead: Dead in the Water — Part 04", "show": "Fear the Walking Dead: Dead in the Water", "runtime": 8}, {"id": 34, "text": "Fear the Walking Dead: Dead in the Water — Part 05", "show": "Fear the Walking Dead: Dead in the Water", "runtime": 8}, {"id": 35, "text": "Fear the Walking Dead: Dead in the Water — Part 06", "show": "Fear the Walking Dead: Dead in the Water", "runtime": 8}, {"id": 36, "text": "Fear the Walking Dead — S02E01", "show": "Fear the Walking Dead", "season": 2, "episode": 1, "runtime": 46}, {"id": 37, "text": "Fear the Walking Dead — S02E02", "show": "Fear the Walking Dead", "season": 2, "episode": 2, "runtime": 46}, {"id": 38, "text": "Fear the Walking Dead — S02E03", "show": "Fear the Walking Dead", "season": 2, "episode": 3, "runtime": 46}, {"id": 39, "text": "Fear the Walking Dead — S02E04", "show": "Fear the Walking Dead", "season": 2, "episode": 4, "runtime": 46}, {"id": 40, "text": "Fear the Walking Dead — S02E05", "show": "Fear the Walking Dead", "season": 2, "episode": 5, "runtime": 46}, {"id": 41, "text": "Fear the Walking Dead — S02E06", "show": "Fear the Walking Dead", "season": 2, "episode": 6, "runtime": 46}, {"id": 42, "text": "Fear the Walking Dead — S02E07", "show": "Fear the Walking Dead", "season": 2, "episode": 7, "runtime": 46}, {"id": 43, "text": "Fear the Walking Dead — S02E08", "show": "Fear the Walking Dead", "season": 2, "episode": 8, "runtime": 46}, {"id": 44, "text": "Fear the Walking Dead — S02E09", "show": "Fear the Walking Dead", "season": 2, "episode": 9, "runtime": 46}, {"id": 45, "text": "Fear the Walking Dead — S02E10", "show": "Fear the Walking Dead", "season": 2, "episode": 10, "runtime": 46}, {"id": 46, "text": "Fear the Walking Dead — S02E11", "show": "Fear the Walking Dead", "season": 2, "episode": 11, "runtime": 46}, {"id": 47, "text": "Fear the Walking Dead — S02E12", "show": "Fear the Walking Dead", "season": 2, "episode": 12, "runtime": 46}, {"id": 48, "text": "Fear the Walking Dead — S02E13", "show": "Fear the Walking Dead", "season": 2, "episode": 13, "runtime": 46}, {"id": 49, "text": "Fear the Walking Dead — S02E14", "show": "Fear the Walking Dead", "season": 2, "episode": 14, "runtime": 46}, {"id": 50, "text": "Fear the Walking Dead — S02E15", "show": "Fear the Walking Dead", "season": 2, "episode": 15, "runtime": 46}, {"id": 51, "text": "Fear the Walking Dead: Passage — Part 01", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 52, "text": "Fear the Walking Dead: Passage — Part 02", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 53, "text": "Fear the Walking Dead: Passage — Part 03", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 54, "text": "Fear the Walking Dead: Passage — Part 04", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 55, "text": "Fear the Walking Dead: Passage — Part 05", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 56, "text": "Fear the Walking Dead: Passage — Part 06", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 57, "text": "Fear the Walking Dead: Passage — Part 07", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 58, "text": "Fear the Walking Dead: Passage — Part 08", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 59, "text": "Fear the Walking Dead: Passage — Part 09", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 60, "text": "Fear the Walking Dead: Passage — Part 10", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 61, "text": "Fear the Walking Dead: Passage — Part 11", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 62, "text": "Fear the Walking Dead: Passage — Part 12", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 63, "text": "Fear the Walking Dead: Passage — Part 13", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 64, "text": "Fear the Walking Dead: Passage — Part 14", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 65, "text": "Fear the Walking Dead: Passage — Part 15", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 66, "text": "Fear the Walking Dead: Passage — Part 16", "show": "Fear the Walking Dead: Passage", "runtime": 8}, {"id": 67, "text": "Fear the Walking Dead — S03E01", "show": "Fear the Walking Dead", "season": 3, "episode": 1, "runtime": 46}, {"id": 68, "text": "Fear the Walking Dead — S03E02", "show": "Fear the Walking Dead", "season": 3, "episode": 2, "runtime": 46}, {"id": 69, "text": "Fear the Walking Dead — S03E03", "show": "Fear the Walking Dead", "season": 3, "episode": 3, "runtime": 46}, {"id": 70, "text": "Fear the Walking Dead — S03E04", "show": "Fear the Walking Dead", "season": 3, "episode": 4, "runtime": 46}, {"id": 71, "text": "Fear the Walking Dead — S03E05", "show": "Fear the Walking Dead", "season": 3, "episode": 5, "runtime": 46}, {"id": 72, "text": "Fear the Walking Dead — S03E06", "show": "Fear the Walking Dead", "season": 3, "episode": 6, "runtime": 46}, {"id": 73, "text": "Fear the Walking Dead — S03E07", "show": "Fear the Walking Dead", "season": 3, "episode": 7, "runtime": 46}, {"id": 74, "text": "Fear the Walking Dead — S03E08", "show": "Fear the Walking Dead", "season": 3, "episode": 8, "runtime": 46}, {"id": 75, "text": "Fear the Walking Dead — S03E09", "show": "Fear the Walking Dead", "season": 3, "episode": 9, "runtime": 46}, {"id": 76, "text": "Fear the Walking Dead — S03E10", "show": "Fear the Walking Dead", "season": 3, "episode": 10, "runtime": 46}, {"id": 77, "text": "Fear the Walking Dead — S03E11", "show": "Fear the Walking Dead", "season": 3, "episode": 11, "runtime": 46}, {"id": 78, "text": "Fear the Walking Dead — S03E12", "show": "Fear the Walking Dead", "season": 3, "episode": 12, "runtime": 46}, {"id": 79, "text": "Fear the Walking Dead — S03E13", "show": "Fear the Walking Dead", "season": 3, "episode": 13, "runtime": 46}, {"id": 80, "text": "Fear the Walking Dead — S03E14", "show": "Fear the Walking Dead", "season": 3, "episode": 14, "runtime": 46}, {"id": 81, "text": "Fear the Walking Dead — S03E15", "show": "Fear the Walking Dead", "season": 3, "episode": 15, "runtime": 46}, {"id": 82, "text": "Fear the Walking Dead — S03E16", "show": "Fear the Walking Dead", "season": 3, "episode": 16, "runtime": 46}, {"id": 83, "text": "Tales of the Walking Dead — S01E06 — \"La Doña\" [placement uncertain]", "show": "Tales of the Walking Dead", "season": 1, "episode": 6, "title": "La Doña", "runtime": 46}, {"id": 84, "text": "The Walking Dead: Cold Storage — Part 01", "show": "The Walking Dead: Cold Storage", "runtime": 8}, {"id": 85, "text": "The Walking Dead: Cold Storage — Part 02", "show": "The Walking Dead: Cold Storage", "runtime": 8}, {"id": 86, "text": "The Walking Dead: Cold Storage — Part 03", "show": "The Walking Dead: Cold Storage", "runtime": 8}, {"id": 87, "text": "The Walking Dead: Cold Storage — Part 04", "show": "The Walking Dead: Cold Storage", "runtime": 8}, {"id": 88, "text": "The Walking Dead: The Oath — Part 01", "show": "The Walking Dead: The Oath", "runtime": 8}, {"id": 89, "text": "The Walking Dead: The Oath — Part 02", "show": "The Walking Dead: The Oath", "runtime": 8}, {"id": 90, "text": "The Walking Dead: The Oath — Part 03", "show": "The Walking Dead: The Oath", "runtime": 8}]}, {"title": "2010–2011 — RICK / ATLANTA / FARM / PRISON", "items": [{"id": 91, "text": "The Walking Dead — S01E01", "show": "The Walking Dead", "season": 1, "episode": 1, "runtime": 46}, {"id": 92, "text": "The Walking Dead — S01E02", "show": "The Walking Dead", "season": 1, "episode": 2, "runtime": 46}, {"id": 93, "text": "The Walking Dead — S01E03", "show": "The Walking Dead", "season": 1, "episode": 3, "runtime": 46}, {"id": 94, "text": "The Walking Dead — S01E04", "show": "The Walking Dead", "season": 1, "episode": 4, "runtime": 46}, {"id": 95, "text": "The Walking Dead — S01E05", "show": "The Walking Dead", "season": 1, "episode": 5, "runtime": 46}, {"id": 96, "text": "The Walking Dead — S01E06", "show": "The Walking Dead", "season": 1, "episode": 6, "runtime": 46}, {"id": 97, "text": "The Walking Dead — S02E01", "show": "The Walking Dead", "season": 2, "episode": 1, "runtime": 46}, {"id": 98, "text": "The Walking Dead — S02E02", "show": "The Walking Dead", "season": 2, "episode": 2, "runtime": 46}, {"id": 99, "text": "The Walking Dead — S02E03", "show": "The Walking Dead", "season": 2, "episode": 3, "runtime": 46}, {"id": 100, "text": "The Walking Dead — S02E04", "show": "The Walking Dead", "season": 2, "episode": 4, "runtime": 46}, {"id": 101, "text": "The Walking Dead — S02E05", "show": "The Walking Dead", "season": 2, "episode": 5, "runtime": 46}, {"id": 102, "text": "The Walking Dead — S02E06", "show": "The Walking Dead", "season": 2, "episode": 6, "runtime": 46}, {"id": 103, "text": "The Walking Dead — S02E07", "show": "The Walking Dead", "season": 2, "episode": 7, "runtime": 46}, {"id": 104, "text": "The Walking Dead — S02E08", "show": "The Walking Dead", "season": 2, "episode": 8, "runtime": 46}, {"id": 105, "text": "The Walking Dead — S02E09", "show": "The Walking Dead", "season": 2, "episode": 9, "runtime": 46}, {"id": 106, "text": "The Walking Dead — S02E10", "show": "The Walking Dead", "season": 2, "episode": 10, "runtime": 46}, {"id": 107, "text": "The Walking Dead — S02E11", "show": "The Walking Dead", "season": 2, "episode": 11, "runtime": 46}, {"id": 108, "text": "The Walking Dead — S02E12", "show": "The Walking Dead", "season": 2, "episode": 12, "runtime": 46}, {"id": 109, "text": "The Walking Dead — S02E13", "show": "The Walking Dead", "season": 2, "episode": 13, "runtime": 46}, {"id": 110, "text": "The Walking Dead — S03E01", "show": "The Walking Dead", "season": 3, "episode": 1, "runtime": 46}, {"id": 111, "text": "The Walking Dead — S03E02", "show": "The Walking Dead", "season": 3, "episode": 2, "runtime": 46}, {"id": 112, "text": "The Walking Dead — S03E03", "show": "The Walking Dead", "season": 3, "episode": 3, "runtime": 46}, {"id": 113, "text": "The Walking Dead — S03E04", "show": "The Walking Dead", "season": 3, "episode": 4, "runtime": 46}, {"id": 114, "text": "The Walking Dead — S03E05", "show": "The Walking Dead", "season": 3, "episode": 5, "runtime": 46}, {"id": 115, "text": "The Walking Dead — S03E06", "show": "The Walking Dead", "season": 3, "episode": 6, "runtime": 46}, {"id": 116, "text": "The Walking Dead — S03E07", "show": "The Walking Dead", "season": 3, "episode": 7, "runtime": 46}, {"id": 117, "text": "The Walking Dead — S03E08", "show": "The Walking Dead", "season": 3, "episode": 8, "runtime": 46}, {"id": 118, "text": "The Walking Dead — S03E09", "show": "The Walking Dead", "season": 3, "episode": 9, "runtime": 46}, {"id": 119, "text": "The Walking Dead — S03E10", "show": "The Walking Dead", "season": 3, "episode": 10, "runtime": 46}, {"id": 120, "text": "The Walking Dead — S03E11", "show": "The Walking Dead", "season": 3, "episode": 11, "runtime": 46}, {"id": 121, "text": "The Walking Dead — S03E12", "show": "The Walking Dead", "season": 3, "episode": 12, "runtime": 46}, {"id": 122, "text": "The Walking Dead — S03E13", "show": "The Walking Dead", "season": 3, "episode": 13, "runtime": 46}, {"id": 123, "text": "The Walking Dead — S03E14", "show": "The Walking Dead", "season": 3, "episode": 14, "runtime": 46}, {"id": 124, "text": "The Walking Dead — S03E15", "show": "The Walking Dead", "season": 3, "episode": 15, "runtime": 46}, {"id": 125, "text": "The Walking Dead — S03E16", "show": "The Walking Dead", "season": 3, "episode": 16, "runtime": 46}, {"id": 126, "text": "Tales of the Walking Dead — S01E01 — \"Evie/Joe\"", "show": "Tales of the Walking Dead", "season": 1, "episode": 1, "title": "Evie/Joe", "runtime": 46}]}, {"title": "2012 — PRISON TO ALL OUT WAR", "items": [{"id": 127, "text": "The Walking Dead — S04E01", "show": "The Walking Dead", "season": 4, "episode": 1, "runtime": 46}, {"id": 128, "text": "The Walking Dead — S04E02", "show": "The Walking Dead", "season": 4, "episode": 2, "runtime": 46}, {"id": 129, "text": "The Walking Dead — S04E03", "show": "The Walking Dead", "season": 4, "episode": 3, "runtime": 46}, {"id": 130, "text": "The Walking Dead — S04E04", "show": "The Walking Dead", "season": 4, "episode": 4, "runtime": 46}, {"id": 131, "text": "The Walking Dead — S04E05", "show": "The Walking Dead", "season": 4, "episode": 5, "runtime": 46}, {"id": 132, "text": "The Walking Dead — S04E06", "show": "The Walking Dead", "season": 4, "episode": 6, "runtime": 46}, {"id": 133, "text": "The Walking Dead — S04E07", "show": "The Walking Dead", "season": 4, "episode": 7, "runtime": 46}, {"id": 134, "text": "The Walking Dead — S04E08", "show": "The Walking Dead", "season": 4, "episode": 8, "runtime": 46}, {"id": 135, "text": "The Walking Dead — S04E09", "show": "The Walking Dead", "season": 4, "episode": 9, "runtime": 46}, {"id": 136, "text": "The Walking Dead — S04E10", "show": "The Walking Dead", "season": 4, "episode": 10, "runtime": 46}, {"id": 137, "text": "The Walking Dead — S04E11", "show": "The Walking Dead", "season": 4, "episode": 11, "runtime": 46}, {"id": 138, "text": "The Walking Dead — S04E12", "show": "The Walking Dead", "season": 4, "episode": 12, "runtime": 46}, {"id": 139, "text": "The Walking Dead — S04E13", "show": "The Walking Dead", "season": 4, "episode": 13, "runtime": 46}, {"id": 140, "text": "The Walking Dead — S04E14", "show": "The Walking Dead", "season": 4, "episode": 14, "runtime": 46}, {"id": 141, "text": "The Walking Dead — S04E15", "show": "The Walking Dead", "season": 4, "episode": 15, "runtime": 46}, {"id": 142, "text": "The Walking Dead — S04E16", "show": "The Walking Dead", "season": 4, "episode": 16, "runtime": 46}, {"id": 143, "text": "The Walking Dead — S05E01", "show": "The Walking Dead", "season": 5, "episode": 1, "runtime": 46}, {"id": 144, "text": "The Walking Dead — S05E02", "show": "The Walking Dead", "season": 5, "episode": 2, "runtime": 46}, {"id": 145, "text": "The Walking Dead — S05E03", "show": "The Walking Dead", "season": 5, "episode": 3, "runtime": 46}, {"id": 146, "text": "The Walking Dead — S05E04", "show": "The Walking Dead", "season": 5, "episode": 4, "runtime": 46}, {"id": 147, "text": "The Walking Dead — S05E05", "show": "The Walking Dead", "season": 5, "episode": 5, "runtime": 46}, {"id": 148, "text": "The Walking Dead — S05E06", "show": "The Walking Dead", "season": 5, "episode": 6, "runtime": 46}, {"id": 149, "text": "The Walking Dead — S05E07", "show": "The Walking Dead", "season": 5, "episode": 7, "runtime": 46}, {"id": 150, "text": "The Walking Dead — S05E08", "show": "The Walking Dead", "season": 5, "episode": 8, "runtime": 46}, {"id": 151, "text": "The Walking Dead — S05E09", "show": "The Walking Dead", "season": 5, "episode": 9, "runtime": 46}, {"id": 152, "text": "The Walking Dead — S05E10", "show": "The Walking Dead", "season": 5, "episode": 10, "runtime": 46}, {"id": 153, "text": "The Walking Dead — S05E11", "show": "The Walking Dead", "season": 5, "episode": 11, "runtime": 46}, {"id": 154, "text": "The Walking Dead — S05E12", "show": "The Walking Dead", "season": 5, "episode": 12, "runtime": 46}, {"id": 155, "text": "The Walking Dead — S05E13", "show": "The Walking Dead", "season": 5, "episode": 13, "runtime": 46}, {"id": 156, "text": "The Walking Dead — S05E14", "show": "The Walking Dead", "season": 5, "episode": 14, "runtime": 46}, {"id": 157, "text": "The Walking Dead — S05E15", "show": "The Walking Dead", "season": 5, "episode": 15, "runtime": 46}, {"id": 158, "text": "The Walking Dead — S05E16", "show": "The Walking Dead", "season": 5, "episode": 16, "runtime": 46}, {"id": 159, "text": "The Walking Dead — S06E01", "show": "The Walking Dead", "season": 6, "episode": 1, "runtime": 46}, {"id": 160, "text": "The Walking Dead — S06E02", "show": "The Walking Dead", "season": 6, "episode": 2, "runtime": 46}, {"id": 161, "text": "The Walking Dead — S06E03", "show": "The Walking Dead", "season": 6, "episode": 3, "runtime": 46}, {"id": 162, "text": "The Walking Dead — S06E04", "show": "The Walking Dead", "season": 6, "episode": 4, "runtime": 46}, {"id": 163, "text": "The Walking Dead — S06E05", "show": "The Walking Dead", "season": 6, "episode": 5, "runtime": 46}, {"id": 164, "text": "The Walking Dead — S06E06", "show": "The Walking Dead", "season": 6, "episode": 6, "runtime": 46}, {"id": 165, "text": "The Walking Dead — S06E07", "show": "The Walking Dead", "season": 6, "episode": 7, "runtime": 46}, {"id": 166, "text": "The Walking Dead — S06E08", "show": "The Walking Dead", "season": 6, "episode": 8, "runtime": 46}, {"id": 167, "text": "The Walking Dead — S06E09", "show": "The Walking Dead", "season": 6, "episode": 9, "runtime": 46}, {"id": 168, "text": "The Walking Dead — S06E10", "show": "The Walking Dead", "season": 6, "episode": 10, "runtime": 46}, {"id": 169, "text": "The Walking Dead — S06E11", "show": "The Walking Dead", "season": 6, "episode": 11, "runtime": 46}, {"id": 170, "text": "The Walking Dead — S06E12", "show": "The Walking Dead", "season": 6, "episode": 12, "runtime": 46}, {"id": 171, "text": "The Walking Dead — S06E13", "show": "The Walking Dead", "season": 6, "episode": 13, "runtime": 46}, {"id": 172, "text": "The Walking Dead — S06E14", "show": "The Walking Dead", "season": 6, "episode": 14, "runtime": 46}, {"id": 173, "text": "The Walking Dead — S06E15", "show": "The Walking Dead", "season": 6, "episode": 15, "runtime": 46}, {"id": 174, "text": "The Walking Dead — S06E16", "show": "The Walking Dead", "season": 6, "episode": 16, "runtime": 46}, {"id": 175, "text": "The Walking Dead — S07E01", "show": "The Walking Dead", "season": 7, "episode": 1, "runtime": 46}, {"id": 176, "text": "The Walking Dead — S07E02", "show": "The Walking Dead", "season": 7, "episode": 2, "runtime": 46}, {"id": 177, "text": "The Walking Dead — S07E03", "show": "The Walking Dead", "season": 7, "episode": 3, "runtime": 46}, {"id": 178, "text": "The Walking Dead — S07E04", "show": "The Walking Dead", "season": 7, "episode": 4, "runtime": 46}, {"id": 179, "text": "The Walking Dead — S07E05", "show": "The Walking Dead", "season": 7, "episode": 5, "runtime": 46}, {"id": 180, "text": "The Walking Dead — S07E06", "show": "The Walking Dead", "season": 7, "episode": 6, "runtime": 46}, {"id": 181, "text": "The Walking Dead — S07E07", "show": "The Walking Dead", "season": 7, "episode": 7, "runtime": 46}, {"id": 182, "text": "The Walking Dead — S07E08", "show": "The Walking Dead", "season": 7, "episode": 8, "runtime": 46}, {"id": 183, "text": "The Walking Dead — S07E09", "show": "The Walking Dead", "season": 7, "episode": 9, "runtime": 46}, {"id": 184, "text": "The Walking Dead — S07E10", "show": "The Walking Dead", "season": 7, "episode": 10, "runtime": 46}, {"id": 185, "text": "The Walking Dead — S07E11", "show": "The Walking Dead", "season": 7, "episode": 11, "runtime": 46}, {"id": 186, "text": "The Walking Dead — S07E12", "show": "The Walking Dead", "season": 7, "episode": 12, "runtime": 46}, {"id": 187, "text": "The Walking Dead — S07E13", "show": "The Walking Dead", "season": 7, "episode": 13, "runtime": 46}, {"id": 188, "text": "The Walking Dead — S07E14", "show": "The Walking Dead", "season": 7, "episode": 14, "runtime": 46}, {"id": 189, "text": "The Walking Dead — S07E15", "show": "The Walking Dead", "season": 7, "episode": 15, "runtime": 46}, {"id": 190, "text": "The Walking Dead — S07E16", "show": "The Walking Dead", "season": 7, "episode": 16, "runtime": 46}, {"id": 191, "text": "The Walking Dead — S08E01", "show": "The Walking Dead", "season": 8, "episode": 1, "runtime": 46}, {"id": 192, "text": "The Walking Dead — S08E02", "show": "The Walking Dead", "season": 8, "episode": 2, "runtime": 46}, {"id": 193, "text": "The Walking Dead — S08E03", "show": "The Walking Dead", "season": 8, "episode": 3, "runtime": 46}, {"id": 194, "text": "The Walking Dead — S08E04", "show": "The Walking Dead", "season": 8, "episode": 4, "runtime": 46}, {"id": 195, "text": "The Walking Dead — S08E05", "show": "The Walking Dead", "season": 8, "episode": 5, "runtime": 46}, {"id": 196, "text": "The Walking Dead — S08E06", "show": "The Walking Dead", "season": 8, "episode": 6, "runtime": 46}, {"id": 197, "text": "The Walking Dead — S08E07", "show": "The Walking Dead", "season": 8, "episode": 7, "runtime": 46}, {"id": 198, "text": "The Walking Dead — S08E08", "show": "The Walking Dead", "season": 8, "episode": 8, "runtime": 46}, {"id": 199, "text": "The Walking Dead — S08E09", "show": "The Walking Dead", "season": 8, "episode": 9, "runtime": 46}, {"id": 200, "text": "The Walking Dead — S08E10", "show": "The Walking Dead", "season": 8, "episode": 10, "runtime": 46}, {"id": 201, "text": "The Walking Dead — S08E11", "show": "The Walking Dead", "season": 8, "episode": 11, "runtime": 46}, {"id": 202, "text": "The Walking Dead — S08E12", "show": "The Walking Dead", "season": 8, "episode": 12, "runtime": 46}, {"id": 203, "text": "The Walking Dead — S08E13", "show": "The Walking Dead", "season": 8, "episode": 13, "runtime": 46}, {"id": 204, "text": "The Walking Dead — S08E14", "show": "The Walking Dead", "season": 8, "episode": 14, "runtime": 46}, {"id": 205, "text": "The Walking Dead — S08E15", "show": "The Walking Dead", "season": 8, "episode": 15, "runtime": 46}, {"id": 206, "text": "The Walking Dead — S08E16", "show": "The Walking Dead", "season": 8, "episode": 16, "runtime": 46}, {"id": 207, "text": "The Walking Dead: Red Machete — Part 01", "show": "The Walking Dead: Red Machete", "runtime": 8}, {"id": 208, "text": "The Walking Dead: Red Machete — Part 02", "show": "The Walking Dead: Red Machete", "runtime": 8}, {"id": 209, "text": "The Walking Dead: Red Machete — Part 03", "show": "The Walking Dead: Red Machete", "runtime": 8}, {"id": 210, "text": "The Walking Dead: Red Machete — Part 04", "show": "The Walking Dead: Red Machete", "runtime": 8}, {"id": 211, "text": "The Walking Dead: Red Machete — Part 05", "show": "The Walking Dead: Red Machete", "runtime": 8}, {"id": 212, "text": "The Walking Dead: Red Machete — Part 06", "show": "The Walking Dead: Red Machete", "runtime": 8}]}, {"title": "2012–2013 — MORGAN / TEXAS", "items": [{"id": 213, "text": "Fear the Walking Dead — S04E01", "show": "Fear the Walking Dead", "season": 4, "episode": 1, "runtime": 46}, {"id": 214, "text": "Fear the Walking Dead — S04E02", "show": "Fear the Walking Dead", "season": 4, "episode": 2, "runtime": 46}, {"id": 215, "text": "Fear the Walking Dead — S04E03", "show": "Fear the Walking Dead", "season": 4, "episode": 3, "runtime": 46}, {"id": 216, "text": "Fear the Walking Dead — S04E04", "show": "Fear the Walking Dead", "season": 4, "episode": 4, "runtime": 46}, {"id": 217, "text": "Fear the Walking Dead — S04E05", "show": "Fear the Walking Dead", "season": 4, "episode": 5, "runtime": 46}, {"id": 218, "text": "Fear the Walking Dead — S04E06", "show": "Fear the Walking Dead", "season": 4, "episode": 6, "runtime": 46}, {"id": 219, "text": "Fear the Walking Dead — S04E07", "show": "Fear the Walking Dead", "season": 4, "episode": 7, "runtime": 46}, {"id": 220, "text": "Fear the Walking Dead — S04E08", "show": "Fear the Walking Dead", "season": 4, "episode": 8, "runtime": 46}, {"id": 221, "text": "Fear the Walking Dead — S04E09", "show": "Fear the Walking Dead", "season": 4, "episode": 9, "runtime": 46}, {"id": 222, "text": "Fear the Walking Dead — S04E10", "show": "Fear the Walking Dead", "season": 4, "episode": 10, "runtime": 46}, {"id": 223, "text": "Fear the Walking Dead — S04E11", "show": "Fear the Walking Dead", "season": 4, "episode": 11, "runtime": 46}, {"id": 224, "text": "Fear the Walking Dead — S04E12", "show": "Fear the Walking Dead", "season": 4, "episode": 12, "runtime": 46}, {"id": 225, "text": "Fear the Walking Dead — S04E13", "show": "Fear the Walking Dead", "season": 4, "episode": 13, "runtime": 46}, {"id": 226, "text": "Fear the Walking Dead — S04E14", "show": "Fear the Walking Dead", "season": 4, "episode": 14, "runtime": 46}, {"id": 227, "text": "Fear the Walking Dead — S04E15", "show": "Fear the Walking Dead", "season": 4, "episode": 15, "runtime": 46}, {"id": 228, "text": "Fear the Walking Dead — S04E16", "show": "Fear the Walking Dead", "season": 4, "episode": 16, "runtime": 46}, {"id": 229, "text": "Tales of the Walking Dead — S01E03 — \"Dee\"", "show": "Tales of the Walking Dead", "season": 1, "episode": 3, "title": "Dee", "runtime": 46}, {"id": 230, "text": "Fear the Walking Dead — S05E01", "show": "Fear the Walking Dead", "season": 5, "episode": 1, "runtime": 46}, {"id": 231, "text": "Fear the Walking Dead — S05E02", "show": "Fear the Walking Dead", "season": 5, "episode": 2, "runtime": 46}, {"id": 232, "text": "Fear the Walking Dead — S05E03", "show": "Fear the Walking Dead", "season": 5, "episode": 3, "runtime": 46}, {"id": 233, "text": "Fear the Walking Dead — S05E04", "show": "Fear the Walking Dead", "season": 5, "episode": 4, "runtime": 46}, {"id": 234, "text": "Fear the Walking Dead — S05E05", "show": "Fear the Walking Dead", "season": 5, "episode": 5, "runtime": 46}, {"id": 235, "text": "Fear the Walking Dead — S05E06", "show": "Fear the Walking Dead", "season": 5, "episode": 6, "runtime": 46}, {"id": 236, "text": "Fear the Walking Dead — S05E07", "show": "Fear the Walking Dead", "season": 5, "episode": 7, "runtime": 46}, {"id": 237, "text": "Fear the Walking Dead — S05E08", "show": "Fear the Walking Dead", "season": 5, "episode": 8, "runtime": 46}, {"id": 238, "text": "Fear the Walking Dead: The Althea Tapes — \"Al\"", "show": "Fear the Walking Dead: The Althea Tapes", "runtime": 8}, {"id": 239, "text": "Fear the Walking Dead: The Althea Tapes — \"Ed\"", "show": "Fear the Walking Dead: The Althea Tapes", "runtime": 8}, {"id": 240, "text": "Fear the Walking Dead: The Althea Tapes — \"Earl & CJ\"", "show": "Fear the Walking Dead: The Althea Tapes", "runtime": 8}, {"id": 241, "text": "Fear the Walking Dead: The Althea Tapes — \"Clark\"", "show": "Fear the Walking Dead: The Althea Tapes", "runtime": 8}, {"id": 242, "text": "Fear the Walking Dead: The Althea Tapes — \"Jody\"", "show": "Fear the Walking Dead: The Althea Tapes", "runtime": 8}, {"id": 243, "text": "Fear the Walking Dead: The Althea Tapes — \"Samora\"", "show": "Fear the Walking Dead: The Althea Tapes", "runtime": 8}, {"id": 244, "text": "Fear the Walking Dead — S05E09", "show": "Fear the Walking Dead", "season": 5, "episode": 9, "runtime": 46}, {"id": 245, "text": "Fear the Walking Dead — S05E10", "show": "Fear the Walking Dead", "season": 5, "episode": 10, "runtime": 46}, {"id": 246, "text": "Fear the Walking Dead — S05E11", "show": "Fear the Walking Dead", "season": 5, "episode": 11, "runtime": 46}, {"id": 247, "text": "Fear the Walking Dead — S05E12", "show": "Fear the Walking Dead", "season": 5, "episode": 12, "runtime": 46}, {"id": 248, "text": "Fear the Walking Dead — S05E13", "show": "Fear the Walking Dead", "season": 5, "episode": 13, "runtime": 46}, {"id": 249, "text": "Fear the Walking Dead — S05E14", "show": "Fear the Walking Dead", "season": 5, "episode": 14, "runtime": 46}, {"id": 250, "text": "Fear the Walking Dead — S05E15", "show": "Fear the Walking Dead", "season": 5, "episode": 15, "runtime": 46}, {"id": 251, "text": "Fear the Walking Dead — S05E16", "show": "Fear the Walking Dead", "season": 5, "episode": 16, "runtime": 46}]}, {"title": "2014 — BRIDGE ERA / FEAR 6–7", "items": [{"id": 252, "text": "The Walking Dead — S09E01", "show": "The Walking Dead", "season": 9, "episode": 1, "runtime": 46}, {"id": 253, "text": "The Walking Dead — S09E02", "show": "The Walking Dead", "season": 9, "episode": 2, "runtime": 46}, {"id": 254, "text": "The Walking Dead — S09E03", "show": "The Walking Dead", "season": 9, "episode": 3, "runtime": 46}, {"id": 255, "text": "The Walking Dead — S09E04", "show": "The Walking Dead", "season": 9, "episode": 4, "runtime": 46}, {"id": 256, "text": "The Walking Dead — S09E05", "show": "The Walking Dead", "season": 9, "episode": 5, "runtime": 46}, {"id": 257, "text": "Fear the Walking Dead — S06E01", "show": "Fear the Walking Dead", "season": 6, "episode": 1, "runtime": 46}, {"id": 258, "text": "Fear the Walking Dead — S06E02", "show": "Fear the Walking Dead", "season": 6, "episode": 2, "runtime": 46}, {"id": 259, "text": "Fear the Walking Dead — S06E03", "show": "Fear the Walking Dead", "season": 6, "episode": 3, "runtime": 46}, {"id": 260, "text": "Fear the Walking Dead — S06E04", "show": "Fear the Walking Dead", "season": 6, "episode": 4, "runtime": 46}, {"id": 261, "text": "Fear the Walking Dead — S06E05", "show": "Fear the Walking Dead", "season": 6, "episode": 5, "runtime": 46}, {"id": 262, "text": "Fear the Walking Dead — S06E06", "show": "Fear the Walking Dead", "season": 6, "episode": 6, "runtime": 46}, {"id": 263, "text": "Fear the Walking Dead — S06E07", "show": "Fear the Walking Dead", "season": 6, "episode": 7, "runtime": 46}, {"id": 264, "text": "Fear the Walking Dead — S06E08", "show": "Fear the Walking Dead", "season": 6, "episode": 8, "runtime": 46}, {"id": 265, "text": "Fear the Walking Dead — S06E09", "show": "Fear the Walking Dead", "season": 6, "episode": 9, "runtime": 46}, {"id": 266, "text": "Fear the Walking Dead — S06E10", "show": "Fear the Walking Dead", "season": 6, "episode": 10, "runtime": 46}, {"id": 267, "text": "Fear the Walking Dead — S06E11", "show": "Fear the Walking Dead", "season": 6, "episode": 11, "runtime": 46}, {"id": 268, "text": "Fear the Walking Dead — S06E12", "show": "Fear the Walking Dead", "season": 6, "episode": 12, "runtime": 46}, {"id": 269, "text": "Fear the Walking Dead — S06E13", "show": "Fear the Walking Dead", "season": 6, "episode": 13, "runtime": 46}, {"id": 270, "text": "Fear the Walking Dead — S06E14", "show": "Fear the Walking Dead", "season": 6, "episode": 14, "runtime": 46}, {"id": 271, "text": "Fear the Walking Dead — S06E15", "show": "Fear the Walking Dead", "season": 6, "episode": 15, "runtime": 46}, {"id": 272, "text": "Fear the Walking Dead — S06E16", "show": "Fear the Walking Dead", "season": 6, "episode": 16, "runtime": 46}, {"id": 273, "text": "Fear the Walking Dead — S07E01", "show": "Fear the Walking Dead", "season": 7, "episode": 1, "runtime": 46}, {"id": 274, "text": "Fear the Walking Dead — S07E02", "show": "Fear the Walking Dead", "season": 7, "episode": 2, "runtime": 46}, {"id": 275, "text": "Fear the Walking Dead — S07E03", "show": "Fear the Walking Dead", "season": 7, "episode": 3, "runtime": 46}, {"id": 276, "text": "Fear the Walking Dead — S07E04", "show": "Fear the Walking Dead", "season": 7, "episode": 4, "runtime": 46}, {"id": 277, "text": "Fear the Walking Dead — S07E05", "show": "Fear the Walking Dead", "season": 7, "episode": 5, "runtime": 46}, {"id": 278, "text": "Fear the Walking Dead — S07E06", "show": "Fear the Walking Dead", "season": 7, "episode": 6, "runtime": 46}, {"id": 279, "text": "Fear the Walking Dead — S07E07", "show": "Fear the Walking Dead", "season": 7, "episode": 7, "runtime": 46}, {"id": 280, "text": "Fear the Walking Dead — S07E08", "show": "Fear the Walking Dead", "season": 7, "episode": 8, "runtime": 46}, {"id": 281, "text": "Fear the Walking Dead — S07E09", "show": "Fear the Walking Dead", "season": 7, "episode": 9, "runtime": 46}, {"id": 282, "text": "Fear the Walking Dead — S07E10", "show": "Fear the Walking Dead", "season": 7, "episode": 10, "runtime": 46}, {"id": 283, "text": "Fear the Walking Dead — S07E11", "show": "Fear the Walking Dead", "season": 7, "episode": 11, "runtime": 46}, {"id": 284, "text": "Fear the Walking Dead — S07E12", "show": "Fear the Walking Dead", "season": 7, "episode": 12, "runtime": 46}, {"id": 285, "text": "Fear the Walking Dead — S07E13", "show": "Fear the Walking Dead", "season": 7, "episode": 13, "runtime": 46}, {"id": 286, "text": "Fear the Walking Dead — S07E14", "show": "Fear the Walking Dead", "season": 7, "episode": 14, "runtime": 46}, {"id": 287, "text": "Fear the Walking Dead — S07E15", "show": "Fear the Walking Dead", "season": 7, "episode": 15, "runtime": 46}, {"id": 288, "text": "Fear the Walking Dead — S07E16", "show": "Fear the Walking Dead", "season": 7, "episode": 16, "runtime": 46}]}, {"title": "2020 — CRM / WORLD BEYOND / POST-TIME-JUMP", "items": [{"id": 289, "text": "Tales of the Walking Dead — S01E04 — \"Amy/Dr. Everett\"", "show": "Tales of the Walking Dead", "season": 1, "episode": 4, "title": "Amy/Dr. Everett", "runtime": 46}, {"id": 290, "text": "The Walking Dead: World Beyond — S01E01", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 1, "runtime": 46}, {"id": 291, "text": "The Walking Dead: World Beyond — S01E02", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 2, "runtime": 46}, {"id": 292, "text": "The Walking Dead: World Beyond — S01E03", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 3, "runtime": 46}, {"id": 293, "text": "The Walking Dead: World Beyond — S01E04", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 4, "runtime": 46}, {"id": 294, "text": "The Walking Dead: World Beyond — S01E05", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 5, "runtime": 46}, {"id": 295, "text": "The Walking Dead: World Beyond — S01E06", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 6, "runtime": 46}, {"id": 296, "text": "The Walking Dead: World Beyond — S01E07", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 7, "runtime": 46}, {"id": 297, "text": "The Walking Dead: World Beyond — S01E08", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 8, "runtime": 46}, {"id": 298, "text": "The Walking Dead: World Beyond — S01E09", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 9, "runtime": 46}, {"id": 299, "text": "The Walking Dead: World Beyond — S01E10", "show": "The Walking Dead: World Beyond", "season": 1, "episode": 10, "runtime": 46}, {"id": 300, "text": "The Walking Dead: World Beyond — S02E01", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 1, "runtime": 46}, {"id": 301, "text": "The Walking Dead: World Beyond — S02E02", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 2, "runtime": 46}, {"id": 302, "text": "The Walking Dead: World Beyond — S02E03", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 3, "runtime": 46}, {"id": 303, "text": "The Walking Dead: World Beyond — S02E04", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 4, "runtime": 46}, {"id": 304, "text": "The Walking Dead: World Beyond — S02E05", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 5, "runtime": 46}, {"id": 305, "text": "The Walking Dead: World Beyond — S02E06", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 6, "runtime": 46}, {"id": 306, "text": "The Walking Dead: World Beyond — S02E07", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 7, "runtime": 46}, {"id": 307, "text": "The Walking Dead: World Beyond — S02E08", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 8, "runtime": 46}, {"id": 308, "text": "The Walking Dead: World Beyond — S02E09", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 9, "runtime": 46}, {"id": 309, "text": "The Walking Dead: World Beyond — S02E10", "show": "The Walking Dead: World Beyond", "season": 2, "episode": 10, "runtime": 46}, {"id": 310, "text": "The Walking Dead — S09E06", "show": "The Walking Dead", "season": 9, "episode": 6, "runtime": 46}, {"id": 311, "text": "The Walking Dead — S09E07", "show": "The Walking Dead", "season": 9, "episode": 7, "runtime": 46}, {"id": 312, "text": "The Walking Dead — S09E08", "show": "The Walking Dead", "season": 9, "episode": 8, "runtime": 46}, {"id": 313, "text": "The Walking Dead — S09E09", "show": "The Walking Dead", "season": 9, "episode": 9, "runtime": 46}, {"id": 314, "text": "The Walking Dead — S09E10", "show": "The Walking Dead", "season": 9, "episode": 10, "runtime": 46}, {"id": 315, "text": "The Walking Dead — S09E11", "show": "The Walking Dead", "season": 9, "episode": 11, "runtime": 46}, {"id": 316, "text": "The Walking Dead — S09E12", "show": "The Walking Dead", "season": 9, "episode": 12, "runtime": 46}, {"id": 317, "text": "The Walking Dead — S09E13", "show": "The Walking Dead", "season": 9, "episode": 13, "runtime": 46}, {"id": 318, "text": "The Walking Dead — S09E14", "show": "The Walking Dead", "season": 9, "episode": 14, "runtime": 46}, {"id": 319, "text": "The Walking Dead — S09E15", "show": "The Walking Dead", "season": 9, "episode": 15, "runtime": 46}]}, {"title": "2021 — WHISPERERS / COMMONWEALTH", "items": [{"id": 320, "text": "The Walking Dead — S09E16", "show": "The Walking Dead", "season": 9, "episode": 16, "runtime": 46}, {"id": 321, "text": "The Walking Dead — S10E01", "show": "The Walking Dead", "season": 10, "episode": 1, "runtime": 46}, {"id": 322, "text": "The Walking Dead — S10E02", "show": "The Walking Dead", "season": 10, "episode": 2, "runtime": 46}, {"id": 323, "text": "The Walking Dead — S10E03", "show": "The Walking Dead", "season": 10, "episode": 3, "runtime": 46}, {"id": 324, "text": "The Walking Dead — S10E04", "show": "The Walking Dead", "season": 10, "episode": 4, "runtime": 46}, {"id": 325, "text": "The Walking Dead — S10E05", "show": "The Walking Dead", "season": 10, "episode": 5, "runtime": 46}, {"id": 326, "text": "The Walking Dead — S10E06", "show": "The Walking Dead", "season": 10, "episode": 6, "runtime": 46}, {"id": 327, "text": "The Walking Dead — S10E07", "show": "The Walking Dead", "season": 10, "episode": 7, "runtime": 46}, {"id": 328, "text": "The Walking Dead — S10E08", "show": "The Walking Dead", "season": 10, "episode": 8, "runtime": 46}, {"id": 329, "text": "The Walking Dead — S10E09", "show": "The Walking Dead", "season": 10, "episode": 9, "runtime": 46}, {"id": 330, "text": "The Walking Dead — S10E10", "show": "The Walking Dead", "season": 10, "episode": 10, "runtime": 46}, {"id": 331, "text": "The Walking Dead — S10E11", "show": "The Walking Dead", "season": 10, "episode": 11, "runtime": 46}, {"id": 332, "text": "The Walking Dead — S10E12", "show": "The Walking Dead", "season": 10, "episode": 12, "runtime": 46}, {"id": 333, "text": "The Walking Dead — S10E13", "show": "The Walking Dead", "season": 10, "episode": 13, "runtime": 46}, {"id": 334, "text": "The Walking Dead — S10E14", "show": "The Walking Dead", "season": 10, "episode": 14, "runtime": 46}, {"id": 335, "text": "The Walking Dead — S10E15", "show": "The Walking Dead", "season": 10, "episode": 15, "runtime": 46}, {"id": 336, "text": "The Walking Dead — S10E16", "show": "The Walking Dead", "season": 10, "episode": 16, "runtime": 46}, {"id": 337, "text": "The Walking Dead — S10E17", "show": "The Walking Dead", "season": 10, "episode": 17, "runtime": 46}, {"id": 338, "text": "The Walking Dead — S10E18", "show": "The Walking Dead", "season": 10, "episode": 18, "runtime": 46}, {"id": 339, "text": "The Walking Dead — S10E19", "show": "The Walking Dead", "season": 10, "episode": 19, "runtime": 46}, {"id": 340, "text": "The Walking Dead — S10E20", "show": "The Walking Dead", "season": 10, "episode": 20, "runtime": 46}, {"id": 341, "text": "The Walking Dead — S10E21", "show": "The Walking Dead", "season": 10, "episode": 21, "runtime": 46}, {"id": 342, "text": "The Walking Dead — S10E22", "show": "The Walking Dead", "season": 10, "episode": 22, "runtime": 46}, {"id": 343, "text": "The Walking Dead — S11E01", "show": "The Walking Dead", "season": 11, "episode": 1, "runtime": 46}, {"id": 344, "text": "The Walking Dead — S11E02", "show": "The Walking Dead", "season": 11, "episode": 2, "runtime": 46}, {"id": 345, "text": "The Walking Dead — S11E03", "show": "The Walking Dead", "season": 11, "episode": 3, "runtime": 46}, {"id": 346, "text": "The Walking Dead — S11E04", "show": "The Walking Dead", "season": 11, "episode": 4, "runtime": 46}, {"id": 347, "text": "The Walking Dead — S11E05", "show": "The Walking Dead", "season": 11, "episode": 5, "runtime": 46}, {"id": 348, "text": "The Walking Dead — S11E06", "show": "The Walking Dead", "season": 11, "episode": 6, "runtime": 46}, {"id": 349, "text": "The Walking Dead — S11E07", "show": "The Walking Dead", "season": 11, "episode": 7, "runtime": 46}, {"id": 350, "text": "The Walking Dead — S11E08", "show": "The Walking Dead", "season": 11, "episode": 8, "runtime": 46}, {"id": 351, "text": "The Walking Dead — S11E09", "show": "The Walking Dead", "season": 11, "episode": 9, "runtime": 46}, {"id": 352, "text": "The Walking Dead — S11E10", "show": "The Walking Dead", "season": 11, "episode": 10, "runtime": 46}, {"id": 353, "text": "The Walking Dead — S11E11", "show": "The Walking Dead", "season": 11, "episode": 11, "runtime": 46}, {"id": 354, "text": "The Walking Dead — S11E12", "show": "The Walking Dead", "season": 11, "episode": 12, "runtime": 46}]}, {"title": "2022 — PADRE / COMMONWEALTH FINALE", "items": [{"id": 355, "text": "Fear the Walking Dead — S08E01", "show": "Fear the Walking Dead", "season": 8, "episode": 1, "runtime": 46}, {"id": 356, "text": "Fear the Walking Dead — S08E02", "show": "Fear the Walking Dead", "season": 8, "episode": 2, "runtime": 46}, {"id": 357, "text": "Fear the Walking Dead — S08E03", "show": "Fear the Walking Dead", "season": 8, "episode": 3, "runtime": 46}, {"id": 358, "text": "Fear the Walking Dead — S08E04", "show": "Fear the Walking Dead", "season": 8, "episode": 4, "runtime": 46}, {"id": 359, "text": "Fear the Walking Dead — S08E05", "show": "Fear the Walking Dead", "season": 8, "episode": 5, "runtime": 46}, {"id": 360, "text": "Fear the Walking Dead — S08E06", "show": "Fear the Walking Dead", "season": 8, "episode": 6, "runtime": 46}, {"id": 361, "text": "Fear the Walking Dead — S08E07", "show": "Fear the Walking Dead", "season": 8, "episode": 7, "runtime": 46}, {"id": 362, "text": "Fear the Walking Dead — S08E08", "show": "Fear the Walking Dead", "season": 8, "episode": 8, "runtime": 46}, {"id": 363, "text": "Fear the Walking Dead — S08E09", "show": "Fear the Walking Dead", "season": 8, "episode": 9, "runtime": 46}, {"id": 364, "text": "Fear the Walking Dead — S08E10", "show": "Fear the Walking Dead", "season": 8, "episode": 10, "runtime": 46}, {"id": 365, "text": "Fear the Walking Dead — S08E11", "show": "Fear the Walking Dead", "season": 8, "episode": 11, "runtime": 46}, {"id": 366, "text": "Fear the Walking Dead — S08E12", "show": "Fear the Walking Dead", "season": 8, "episode": 12, "runtime": 46}, {"id": 367, "text": "The Walking Dead — S11E13", "show": "The Walking Dead", "season": 11, "episode": 13, "runtime": 46}, {"id": 368, "text": "The Walking Dead — S11E14", "show": "The Walking Dead", "season": 11, "episode": 14, "runtime": 46}, {"id": 369, "text": "The Walking Dead — S11E15", "show": "The Walking Dead", "season": 11, "episode": 15, "runtime": 46}, {"id": 370, "text": "The Walking Dead — S11E16", "show": "The Walking Dead", "season": 11, "episode": 16, "runtime": 46}, {"id": 371, "text": "The Walking Dead — S11E17", "show": "The Walking Dead", "season": 11, "episode": 17, "runtime": 46}, {"id": 372, "text": "The Walking Dead — S11E18", "show": "The Walking Dead", "season": 11, "episode": 18, "runtime": 46}, {"id": 373, "text": "The Walking Dead — S11E19", "show": "The Walking Dead", "season": 11, "episode": 19, "runtime": 46}, {"id": 374, "text": "The Walking Dead — S11E20", "show": "The Walking Dead", "season": 11, "episode": 20, "runtime": 46}, {"id": 375, "text": "The Walking Dead — S11E21", "show": "The Walking Dead", "season": 11, "episode": 21, "runtime": 46}, {"id": 376, "text": "The Walking Dead — S11E22", "show": "The Walking Dead", "season": 11, "episode": 22, "runtime": 46}, {"id": 377, "text": "The Walking Dead — S11E23", "show": "The Walking Dead", "season": 11, "episode": 23, "runtime": 46}, {"id": 378, "text": "The Walking Dead — S11E24", "show": "The Walking Dead", "season": 11, "episode": 24, "runtime": 46}]}, {"title": "2019–2023 STORY SPAN — RICK & MICHONNE", "items": [{"id": 379, "text": "The Walking Dead: The Ones Who Live — S01E01", "show": "The Walking Dead: The Ones Who Live", "season": 1, "episode": 1, "runtime": 46}, {"id": 380, "text": "The Walking Dead: The Ones Who Live — S01E02", "show": "The Walking Dead: The Ones Who Live", "season": 1, "episode": 2, "runtime": 46}, {"id": 381, "text": "The Walking Dead: The Ones Who Live — S01E03", "show": "The Walking Dead: The Ones Who Live", "season": 1, "episode": 3, "runtime": 46}, {"id": 382, "text": "The Walking Dead: The Ones Who Live — S01E04", "show": "The Walking Dead: The Ones Who Live", "season": 1, "episode": 4, "runtime": 46}, {"id": 383, "text": "The Walking Dead: The Ones Who Live — S01E05", "show": "The Walking Dead: The Ones Who Live", "season": 1, "episode": 5, "runtime": 46}, {"id": 384, "text": "The Walking Dead: The Ones Who Live — S01E06", "show": "The Walking Dead: The Ones Who Live", "season": 1, "episode": 6, "runtime": 46}]}, {"title": "2023 — DARYL & CAROL IN EUROPE", "items": [{"id": 385, "text": "The Walking Dead: Daryl Dixon — S01E01", "show": "The Walking Dead: Daryl Dixon", "season": 1, "episode": 1, "runtime": 46}, {"id": 386, "text": "The Walking Dead: Daryl Dixon — S01E02", "show": "The Walking Dead: Daryl Dixon", "season": 1, "episode": 2, "runtime": 46}, {"id": 387, "text": "The Walking Dead: Daryl Dixon — S01E03", "show": "The Walking Dead: Daryl Dixon", "season": 1, "episode": 3, "runtime": 46}, {"id": 388, "text": "The Walking Dead: Daryl Dixon — S01E04", "show": "The Walking Dead: Daryl Dixon", "season": 1, "episode": 4, "runtime": 46}, {"id": 389, "text": "The Walking Dead: Daryl Dixon — S01E05", "show": "The Walking Dead: Daryl Dixon", "season": 1, "episode": 5, "runtime": 46}, {"id": 390, "text": "The Walking Dead: Daryl Dixon — S01E06", "show": "The Walking Dead: Daryl Dixon", "season": 1, "episode": 6, "runtime": 46}, {"id": 391, "text": "The Walking Dead: Daryl Dixon — S02E01", "show": "The Walking Dead: Daryl Dixon", "season": 2, "episode": 1, "runtime": 46}, {"id": 392, "text": "The Walking Dead: Daryl Dixon — S02E02", "show": "The Walking Dead: Daryl Dixon", "season": 2, "episode": 2, "runtime": 46}, {"id": 393, "text": "The Walking Dead: Daryl Dixon — S02E03", "show": "The Walking Dead: Daryl Dixon", "season": 2, "episode": 3, "runtime": 46}, {"id": 394, "text": "The Walking Dead: Daryl Dixon — S02E04", "show": "The Walking Dead: Daryl Dixon", "season": 2, "episode": 4, "runtime": 46}, {"id": 395, "text": "The Walking Dead: Daryl Dixon — S02E05", "show": "The Walking Dead: Daryl Dixon", "season": 2, "episode": 5, "runtime": 46}, {"id": 396, "text": "The Walking Dead: Daryl Dixon — S02E06", "show": "The Walking Dead: Daryl Dixon", "season": 2, "episode": 6, "runtime": 46}, {"id": 397, "text": "The Walking Dead: Daryl Dixon — S03E01", "show": "The Walking Dead: Daryl Dixon", "season": 3, "episode": 1, "title": "Costa Da Morte", "runtime": 62}, {"id": 398, "text": "The Walking Dead: Daryl Dixon — S03E02", "show": "The Walking Dead: Daryl Dixon", "season": 3, "episode": 2, "title": "La Ofrenda", "runtime": 46}, {"id": 399, "text": "The Walking Dead: Daryl Dixon — S03E03", "show": "The Walking Dead: Daryl Dixon", "season": 3, "episode": 3, "title": "El Sacrificio", "runtime": 47}, {"id": 400, "text": "The Walking Dead: Daryl Dixon — S03E04", "show": "The Walking Dead: Daryl Dixon", "season": 3, "episode": 4, "title": "La Justicia Fronteriza", "runtime": 56}, {"id": 401, "text": "The Walking Dead: Daryl Dixon — S03E05", "show": "The Walking Dead: Daryl Dixon", "season": 3, "episode": 5, "title": "Limbo", "runtime": 64}, {"id": 402, "text": "The Walking Dead: Daryl Dixon — S03E06", "show": "The Walking Dead: Daryl Dixon", "season": 3, "episode": 6, "title": "Contrabando", "runtime": 60}, {"id": 403, "text": "The Walking Dead: Daryl Dixon — S03E07", "show": "The Walking Dead: Daryl Dixon", "season": 3, "episode": 7, "title": "Solaz del Mar", "runtime": 52}]}, {"title": "~2025 — TALES", "items": [{"id": 404, "text": "Tales of the Walking Dead — S01E05 — \"Davon\"", "show": "Tales of the Walking Dead", "season": 1, "episode": 5, "title": "Davon", "runtime": 46}]}, {"title": "~2029 AND LATER — NEW YORK / DEAD CITY", "items": [{"id": 405, "text": "The Walking Dead: Dead City — S01E01", "show": "The Walking Dead: Dead City", "season": 1, "episode": 1, "runtime": 46}, {"id": 406, "text": "The Walking Dead: Dead City — S01E02", "show": "The Walking Dead: Dead City", "season": 1, "episode": 2, "runtime": 46}, {"id": 407, "text": "The Walking Dead: Dead City — S01E03", "show": "The Walking Dead: Dead City", "season": 1, "episode": 3, "runtime": 46}, {"id": 408, "text": "The Walking Dead: Dead City — S01E04", "show": "The Walking Dead: Dead City", "season": 1, "episode": 4, "runtime": 46}, {"id": 409, "text": "The Walking Dead: Dead City — S01E05", "show": "The Walking Dead: Dead City", "season": 1, "episode": 5, "runtime": 46}, {"id": 410, "text": "The Walking Dead: Dead City — S01E06", "show": "The Walking Dead: Dead City", "season": 1, "episode": 6, "runtime": 46}, {"id": 411, "text": "The Walking Dead: Dead City — S02E01", "show": "The Walking Dead: Dead City", "season": 2, "episode": 1, "runtime": 46}, {"id": 412, "text": "The Walking Dead: Dead City — S02E02", "show": "The Walking Dead: Dead City", "season": 2, "episode": 2, "runtime": 46}, {"id": 413, "text": "The Walking Dead: Dead City — S02E03", "show": "The Walking Dead: Dead City", "season": 2, "episode": 3, "runtime": 46}, {"id": 414, "text": "The Walking Dead: Dead City — S02E04", "show": "The Walking Dead: Dead City", "season": 2, "episode": 4, "runtime": 46}, {"id": 415, "text": "The Walking Dead: Dead City — S02E05", "show": "The Walking Dead: Dead City", "season": 2, "episode": 5, "runtime": 46}, {"id": 416, "text": "The Walking Dead: Dead City — S02E06", "show": "The Walking Dead: Dead City", "season": 2, "episode": 6, "runtime": 46}, {"id": 417, "text": "The Walking Dead: Dead City — S02E07", "show": "The Walking Dead: Dead City", "season": 2, "episode": 7, "runtime": 46}, {"id": 418, "text": "The Walking Dead: Dead City — S02E08", "show": "The Walking Dead: Dead City", "season": 2, "episode": 8, "runtime": 46}, {"id": 419, "text": "The Walking Dead: Dead City — S03E01", "show": "The Walking Dead: Dead City", "season": 3, "episode": 1, "title": "Trillium", "runtime": 56}, {"id": 420, "text": "The Walking Dead: Dead City — S03E02", "show": "The Walking Dead: Dead City", "season": 3, "episode": 2, "title": "Haven", "runtime": 52}, {"id": 421, "text": "The Walking Dead: Dead City — S03E03", "show": "The Walking Dead: Dead City", "season": 3, "episode": 3, "title": "Emigrants", "runtime": 45}, {"id": 422, "text": "The Walking Dead: Dead City — S03E04", "show": "The Walking Dead: Dead City", "season": 3, "episode": 4, "title": "Found/Lost", "runtime": 48}, {"id": 423, "text": "The Walking Dead: Dead City — S03E05", "show": "The Walking Dead: Dead City", "season": 3, "episode": 5, "title": "Imperialis", "runtime": 47}, {"id": 424, "text": "The Walking Dead: Dead City — S03E06", "show": "The Walking Dead: Dead City", "season": 3, "episode": 6, "title": "Genesis", "runtime": 57}, {"id": 425, "text": "The Walking Dead: Dead City — S03E07", "show": "The Walking Dead: Dead City", "season": 3, "episode": 7, "title": "Hourglass", "runtime": 53}, {"id": 426, "text": "The Walking Dead: Dead City — S03E08", "show": "The Walking Dead: Dead City", "season": 3, "episode": 8, "title": "Tenebrae", "runtime": 51}]}],all=sections.flatMap(s=>s.items.map(i=>({...i,section:s.title}))),KEY="twd-universe-progress-v2";
+
+const DBNAME="TWDUniverseTracker",STORE="state";
+function dbOpen(){return new Promise((res,rej)=>{let r=indexedDB.open(DBNAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function dbGet(k){let db=await dbOpen();return new Promise((res,rej)=>{let r=db.transaction(STORE).objectStore(STORE).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function dbSet(k,v){let db=await dbOpen();return new Promise((res,rej)=>{let r=db.transaction(STORE,"readwrite").objectStore(STORE).put(v,k);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+
+let watched=new Set(JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("twd-universe-progress-v1")||"[]")),f="all",q="";
+const $=id=>document.getElementById(id),esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+function showName(t){if(t.startsWith("Fear the Walking Dead:"))return t.split(" — ")[0];if(t.startsWith("The Walking Dead:"))return t.split(" — ")[0];return t.split(" — ")[0]}
+function seriesName(t){
+ if(t.startsWith("Fear the Walking Dead:")) return t.split(" — ")[0];
+ if(t.startsWith("The Walking Dead:")) return t.split(" — ")[0];
+ return t.split(" — ")[0];
+}
+function estMinutes(t){return Number(t.runtime||46)}
+function save(){let v=[...watched];localStorage.setItem(KEY,JSON.stringify(v));dbSet("watched",v).catch(()=>{})}
+function next(){return all.find(x=>!watched.has(x.id))}
+function stats(){
+ if($("dataHealth")){let v=all.filter(x=>x.verified).length;$("dataHealth").textContent=`${all.length} entries · ${v} metadata-verified`;}
+ const done=all.filter(x=>watched.has(x.id)).length,p=Math.round(done/all.length*100),n=next();
+ $("pct").textContent=p+"%";$("counter").textContent=`${done} / ${all.length} watched`;$("remaining").textContent=`${all.length-done} remaining`;$("mainbar").style.width=p+"%";
+ const mins=all.filter(x=>!watched.has(x.id)).reduce((a,x)=>a+estMinutes(x),0);$("hours").textContent=Math.round(mins/60);const hist=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");
+ const recent=hist.filter(z=>Date.now()-z.t<14*86400000);
+ const activeDays=new Set(recent.map(z=>new Date(z.t).toDateString())).size;
+ const rate=activeDays?recent.length/activeDays:0;
+ if(rate>0){let daysLeft=Math.ceil((all.length-done)/rate),d=new Date(Date.now()+daysLeft*86400000);$("days").textContent=d.toLocaleDateString(undefined,{day:"numeric",month:"short"});}else $("days").textContent="Watch first";
+ const groups={};all.forEach(x=>(groups[seriesName(x.text)]??=[]).push(x));
+ $("seriesDone").textContent=Object.values(groups).filter(g=>g.every(x=>watched.has(x.id))).length+"/"+Object.keys(groups).length;
+ $("nextText").textContent=n?`#${String(n.id).padStart(3,"0")} — ${n.text}`:"You survived the entire Walking Dead universe.";
+ $("jump").disabled=$("mark").disabled=!n;
+
+ const history=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");
+ const seen=new Set(),recentList=[];
+ [...history].reverse().forEach(z=>{if(!seen.has(z.id)){let it=all.find(x=>x.id===z.id);if(it){seen.add(z.id);recentList.push({...it,t:z.t})}}});
+ $("recentWrap").style.display=recentList.length?"block":"none";
+ $("recentBox").innerHTML=recentList.slice(0,6).map(x=>`<div class="recentitem"><b>#${String(x.id).padStart(3,"0")} · ${esc(seriesName(x.text))}</b>${esc(x.title||x.text.split(" — ").slice(-1)[0])}<br>${new Date(x.t).toLocaleDateString()}</div>`).join("");
+
+
+ const now=Date.now(),day=86400000;
+ const todayKey=new Date().toDateString();
+ const histAll=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");
+ $("todayCount").textContent=histAll.filter(z=>new Date(z.t).toDateString()===todayKey).length;
+ $("weekCount").textContent=histAll.filter(z=>now-z.t<7*day).length;
+ const watchedMins=all.filter(x=>watched.has(x.id)).reduce((a,x)=>a+estMinutes(x),0);
+ $("watchedHours").textContent=Math.round(watchedMins/60)+"h";
+ const dateKeys=[...new Set(histAll.map(z=>new Date(z.t).toISOString().slice(0,10)))].sort().reverse();
+ let st=0,cursor=new Date(); cursor.setHours(0,0,0,0);
+ if(dateKeys[0]!==cursor.toISOString().slice(0,10)){cursor=new Date(cursor-day)}
+ while(dateKeys.includes(cursor.toISOString().slice(0,10))){st++;cursor=new Date(cursor-day)}
+ $("streak").textContent=st;
+ const nn=next();$("heroContinue").style.display="block";$("heroContinue").classList.toggle("complete",!nn);
+ const themes={
+ "The Walking Dead":["#35351f","#11120f","#c2bd67"],
+ "Fear the Walking Dead":["#3a251b","#130e0c","#d58b55"],
+ "The Walking Dead: World Beyond":["#1d3033","#0c1112","#64b4b8"],
+ "Tales of the Walking Dead":["#302338","#100d12","#ae7bc2"],
+ "The Walking Dead: The Ones Who Live":["#33201f","#110c0c","#d56e68"],
+ "The Walking Dead: Daryl Dixon":["#26302a","#0d110f","#8db99b"],
+ "The Walking Dead: Dead City":["#29232f","#0e0c10","#9f7ab6"]
+ };
+ if(nn){let th=themes[seriesName(nn.text)]||["#28331d","#111612","#b8d64e"];document.documentElement.style.setProperty("--heroA",th[0]);document.documentElement.style.setProperty("--heroB",th[1]);document.documentElement.style.setProperty("--seriesAccent",th[2]);$("seriesMark").textContent=seriesName(nn.text);}
+ if(nn){$("hcShow").textContent=seriesName(nn.text);$("hcTitle").textContent=`#${String(nn.id).padStart(3,"0")} · ${nn.title||nn.text.split(" — ").slice(-1)[0]}`;}else{$("hcShow").textContent="";$("hcTitle").textContent="You survived the entire Walking Dead universe.";$("seriesMark").textContent="COMPLETE";}
+ const sg={};
+ all.forEach(x=>{let key=x.season?`${seriesName(x.text)}|S${String(x.season).padStart(2,"0")}`:`${seriesName(x.text)}|Specials`; (sg[key]??=[]).push(x)});
+ $("seasonGrid").innerHTML=Object.entries(sg).map(([k,g])=>{let d=g.filter(x=>watched.has(x.id)).length,p=Math.round(d/g.length*100),[name,seas]=k.split("|");return `<div class="seasonCard ${p===100?"complete":""}"><div class="ring" style="--p:${p}"><span>${p}%</span></div><div class="sn">${esc(name)}</div><div class="ss">${seas} · ${d}/${g.length}</div></div>`}).join("");
+
+ $("seriesGrid").innerHTML=Object.entries(groups).map(([name,g])=>{let d=g.filter(x=>watched.has(x.id)).length,p=Math.round(d/g.length*100);let hue=[...name].reduce((a,c)=>a+c.charCodeAt(0),0)%60+55;return `<div class="seriescard ${nn&&seriesName(nn.text)===name?"current":""}" style="--seriesAccent:hsl(${hue} 55% 55%)"><div class="posterMark" style="--pa:hsl(${hue} 25% 20%);--pb:hsl(${hue} 12% 7%)"></div><b>${esc(name)}</b><span>${d}/${g.length} · ${p}%</span><div class="mini"><div style="width:${p}%"></div></div></div>`}).join("");
+}
+
+function chronoConfidence(x){
+ const t=x.text||"";
+ if(t.includes("Tales of the Walking Dead")) return ["estimated","Anthology episode; placement is approximate"];
+ if(t.includes("The Ones Who Live")) return ["estimated","Story spans multiple years / flashbacks"];
+ if(t.includes("Daryl Dixon")) return ["high","Post-flagship continuation"];
+ if(t.includes("Dead City")) return ["high","Later post-flagship continuation"];
+ if(t.includes("World Beyond")) return ["high","Later-era CRM storyline"];
+ if(t.includes("Flight 462")||t.includes("Passage")||t.includes("Dead in the Water")||t.includes("Torn Apart")||t.includes("Cold Storage")||t.includes("The Oath")||t.includes("Red Machete")||t.includes("Althea")) return ["estimated","Web-series placement follows connected story chronology"];
+ return ["high","Series chronology is well established"];
+}
+
+const rcVerified={"The Walking Dead|1|1": ["Days Gone Bye", null], "The Walking Dead|1|2": ["Guts", null], "The Walking Dead|1|3": ["Tell It to the Frogs", null], "The Walking Dead|1|4": ["Vatos", null], "The Walking Dead|1|5": ["Wildfire", null], "The Walking Dead|1|6": ["TS-19", null], "Fear the Walking Dead|1|1": ["Pilot", null], "Fear the Walking Dead|1|2": ["So Close, Yet So Far", null], "Fear the Walking Dead|1|3": ["The Dog", null], "Fear the Walking Dead|1|4": ["Not Fade Away", null], "Fear the Walking Dead|1|5": ["Cobalt", null], "Fear the Walking Dead|1|6": ["The Good Man", null], "Fear the Walking Dead|2|1": ["Monster", null], "Fear the Walking Dead|2|2": ["We All Fall Down", null], "Fear the Walking Dead|2|3": ["Ouroboros", null], "Fear the Walking Dead|2|4": ["Blood in the Streets", null], "Fear the Walking Dead|2|5": ["Captive", null], "Fear the Walking Dead|2|6": ["Sicut Cervus", null], "Fear the Walking Dead|2|7": ["Shiva", null], "Fear the Walking Dead|2|8": ["Grotesque", null], "Fear the Walking Dead|2|9": ["Los Muertos", null], "Fear the Walking Dead|2|10": ["Do Not Disturb", null], "Fear the Walking Dead|2|11": ["Pablo & Jessica", null], "Fear the Walking Dead|2|12": ["Pillar of Salt", null], "Fear the Walking Dead|2|13": ["Date of Death", null], "Fear the Walking Dead|2|14": ["Wrath", null], "Fear the Walking Dead|2|15": ["North", null], "The Walking Dead: World Beyond|1|1": ["Brave", null], "The Walking Dead: World Beyond|1|2": ["The Blaze of Gory", null], "The Walking Dead: World Beyond|1|3": ["The Tyger and the Lamb", null], "The Walking Dead: World Beyond|1|4": ["The Wrong End of a Telescope", null], "The Walking Dead: World Beyond|1|5": ["Madman Across the Water", null], "The Walking Dead: World Beyond|1|6": ["Shadow Puppets", null], "The Walking Dead: World Beyond|1|7": ["Truth or Dare", null], "The Walking Dead: World Beyond|1|8": ["The Sky is a Graveyard", null], "The Walking Dead: World Beyond|1|9": ["The Deepest Cut", null], "The Walking Dead: World Beyond|1|10": ["In This Life", null], "The Walking Dead: World Beyond|2|1": ["Konsekans", null], "The Walking Dead: World Beyond|2|2": ["Foothold", null], "The Walking Dead: World Beyond|2|3": ["Exit Wounds", null], "The Walking Dead: World Beyond|2|4": ["Family Is A Four Letter Word", null], "The Walking Dead: World Beyond|2|5": ["Quatervois", null], "The Walking Dead: World Beyond|2|6": ["Who Are You?", null], "The Walking Dead: World Beyond|2|7": ["Blood and Lies", null], "The Walking Dead: World Beyond|2|8": ["Returning Point", null], "The Walking Dead: World Beyond|2|9": ["Death and the Dead", null], "The Walking Dead: World Beyond|2|10": ["The Last Light", null]};
+all.forEach(x=>{let k=`${seriesName(x.text)}|${x.season||0}|${x.episode||0}`;if(rcVerified[k]){x.title=rcVerified[k][0];x.verified=true;x.runtimeSource="title-verified";}});
+
+const verifiedMeta={
+ "The Walking Dead: Dead City|3|1":["Trillium",57],"The Walking Dead: Dead City|3|2":["Haven",53],
+ "The Walking Dead: Dead City|3|3":["Emigrants",46],"The Walking Dead: Dead City|3|4":["Found/Lost",48],
+ "The Walking Dead: Dead City|3|5":["Imperialis",48],"The Walking Dead: Dead City|3|6":["Genesis",57],
+ "The Walking Dead: Dead City|3|7":["Hourglass",53],"The Walking Dead: Dead City|3|8":["Tenebrae",51]
+};
+all.forEach(x=>{let k=`${seriesName(x.text)}|${x.season||0}|${x.episode||0}`;if(verifiedMeta[k]){x.title=verifiedMeta[k][0];x.runtime=verifiedMeta[k][1];x.verified=true}})
+
+function render(){
+ let out="",shown=0;
+ for(const s of sections){let its=s.items.filter(x=>{let ok=(x.text+" "+s.title).toLowerCase().includes(q.toLowerCase());return ok&&(f==="all"||(f==="done"&&watched.has(x.id))||(f==="todo"&&!watched.has(x.id)))});if(!its.length)continue;shown+=its.length;
+ let d=s.items.filter(x=>watched.has(x.id)).length,p=Math.round(d/s.items.length*100);out+=`<section class="era" data-era="${esc(s.title)}"><div class="sh"><button class="eraToggle"><h2><span class="eraArrow"></span>${esc(s.title)} ${p===100?'<span class="badge">COMPLETE</span>':''}</h2></button><span>${d}/${s.items.length} · ${p}%</span></div><div class="sbar"><div style="width:${p}%"></div></div><div class="eraBody">`;
+ its.forEach((x,k)=>out+=`<label id="ep-${x.id}" class="ep ${k===0?"first":""} ${k===its.length-1?"last":""} ${watched.has(x.id)?"done":""}"><input class="cb" type="checkbox" data-id="${x.id}" ${watched.has(x.id)?"checked":""}><div class="et"><span class="n">#${String(x.id).padStart(3,"0")}</span>${esc(x.text)}${x.title && !x.text.includes(`"${x.title}"`)?`<div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(x.title)} · ${x.runtime} min</div>`:(x.runtime?`<div style="color:var(--muted);font-size:11px;margin-top:3px">${x.runtime} min</div>`:"")}</div></label>`);out+="</div></section>"}
+ $("list").innerHTML=shown?out:'<div class="empty">Nothing found.</div>';
+ document.querySelectorAll(".eraToggle").forEach(b=>b.onclick=()=>b.closest(".era").classList.toggle("collapsed"));document.querySelectorAll(".cb").forEach(c=>c.onchange=e=>{let id=+e.target.dataset.id;if(e.target.checked){watched.add(id);let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});}else watched.delete(id);save();render();stats()});stats()
+}
+$("search").oninput=e=>{q=e.target.value;render()};document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("on"));b.classList.add("on");f=b.dataset.f;render()});
+$("jump").onclick=()=>{let n=next();if(!n)return;f="all";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();setTimeout(()=>$("ep-"+n.id)?.scrollIntoView({behavior:"smooth",block:"center"}),30)};
+$("mark").onclick=()=>{let n=next();if(n){watched.add(n.id);let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id:n.id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});save();render();let _hc=document.getElementById("heroContinue");if(_hc){_hc.classList.remove("stamped");void _hc.offsetWidth;_hc.classList.add("stamped");}}};
+$("tool").onclick=()=>dlg.showModal();
+$("exportB").onclick=()=>{let blob=new Blob([JSON.stringify({app:"TWD Watch Tracker",version:2,date:new Date().toISOString(),watched:[...watched]},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="twd-progress.json";a.click();URL.revokeObjectURL(a.href)};
+$("importB").onclick=()=>fi.click();fi.onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.watched))throw 0;watched=new Set(d.watched.map(Number));save();render();dlg.close()}catch{alert("Invalid TWD backup.")}};
+$("resetB").onclick=()=>{if(confirm("Reset all watched episodes?")){watched.clear();save();render();dlg.close()}};
+render();
+
+$("hcButton").onclick=()=>$("jump").click();
+
+function switchView(id){
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));
+ document.querySelectorAll(".navb").forEach(b=>b.classList.remove("active"));
+ if(id==="homeView")$("navHome").classList.add("active");
+ if(id==="browseView")$("navBrowse").classList.add("active");
+ if(id==="statsView")$("navStats").classList.add("active");
+ scrollTo({top:0,behavior:"smooth"});
+}
+function buildBrowse(){
+ const groups={}; all.forEach(x=>(groups[seriesName(x.text)]??=[]).push(x));
+ $("browseGrid").innerHTML=Object.entries(groups).map(([name,g],i)=>{let d=g.filter(x=>watched.has(x.id)).length,p=Math.round(d/g.length*100);return `<button class="browseCard" data-series="${encodeURIComponent(name)}"><div class="posterMark"></div><b>${esc(name)}</b><span>${d}/${g.length} · ${p}%</span><div class="mini"><div style="width:${p}%"></div></div></button>`}).join("");
+ document.querySelectorAll("[data-series]").forEach(b=>b.onclick=()=>openSeries(decodeURIComponent(b.dataset.series)));
+}
+function openSeries(name){
+ const g=all.filter(x=>seriesName(x.text)===name), seasons={};
+ g.forEach(x=>{let k=x.season?`Season ${x.season}`:"Specials / Web";(seasons[k]??=[]).push(x)});
+ $("browseGrid").style.display="none";
+ $("seasonBrowser").innerHTML=`<button class="backbtn" id="backSeries">All series</button><div class="browserHead"><h2>${esc(name)}</h2><p>${g.filter(x=>watched.has(x.id)).length}/${g.length} watched</p></div><div class="browseGrid">${Object.entries(seasons).map(([sn,a])=>{let d=a.filter(x=>watched.has(x.id)).length,p=Math.round(d/a.length*100);return `<button class="browseCard seasonButton" data-sn="${encodeURIComponent(sn)}"><b>${sn}</b><span>${d}/${a.length} · ${p}%</span><div class="mini"><div style="width:${p}%"></div></div></button>`}).join("")}</div><div id="browseEpisodes"></div>`;
+ $("backSeries").onclick=()=>{$("seasonBrowser").innerHTML="";$("browseGrid").style.display="grid"};
+ document.querySelectorAll("[data-sn]").forEach(b=>b.onclick=()=>{let sn=decodeURIComponent(b.dataset.sn),a=seasons[sn];$("browseEpisodes").innerHTML=`<h3 class="sectionLabel">${sn}</h3>`+a.map(x=>`<label class="ep first last ${watched.has(x.id)?"done":""}" style="margin-bottom:6px"><input class="cb browsecb" type="checkbox" data-id="${x.id}" ${watched.has(x.id)?"checked":""}><div class="et"><span class="n">#${String(x.id).padStart(3,"0")}</span>${esc(x.title||x.text)}<div class="epmeta">${(()=>{let c=chronoConfidence(x);return `<span class="tiny ${c[0]==="estimated"?"qest":"qhigh"}">${c[0]==="estimated"?"estimated":"high"}</span>`})()}${x.verified?`<span class="tiny">verified</span>`:""}<span class="tiny">${x.runtime&&x.runtimeSource!=="title-verified"?"runtime":"runtime est."}</span></div></div></label>`).join("");document.querySelectorAll(".browsecb").forEach(c=>c.onchange=e=>{let id=+e.target.dataset.id;if(e.target.checked){watched.add(id);recordHistory(id)}else watched.delete(id);save();buildStats();openSeries(name)})});
+}
+function recordHistory(id){let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{})}
+function buildStats(){
+ let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]"), now=Date.now(), day=86400000;
+ $("stTotal").textContent=watched.size;$("stHours").textContent=Math.round(all.filter(x=>watched.has(x.id)).reduce((a,x)=>a+estMinutes(x),0)/60)+"h";
+ let days=[...new Set(h.map(z=>new Date(z.t).toISOString().slice(0,10)))];$("stDays").textContent=days.length;$("stStreak").textContent=$("streak").textContent;
+ let counts={};h.forEach(z=>{let k=new Date(z.t).toISOString().slice(0,10);counts[k]=(counts[k]||0)+1});
+ let cells=[];for(let i=181;i>=0;i--){let d=new Date(now-i*day),k=d.toISOString().slice(0,10),c=counts[k]||0,lv=c?Math.min(4,c):0;cells.push(`<div class="heat h${lv}" title="${k}: ${c}"></div>`)}$("heatmap").innerHTML=cells.join("");
+ const groups={};all.forEach(x=>(groups[seriesName(x.text)]??=[]).push(x));$("statsSeries").innerHTML=Object.entries(groups).map(([n,g])=>{let d=g.filter(x=>watched.has(x.id)).length,p=Math.round(d/g.length*100);return `<div class="seriescard"><b>${esc(n)}</b><span>${d}/${g.length} · ${p}%</span><div class="mini"><div style="width:${p}%"></div></div></div>`}).join("");
+}
+$("undoBtn").onclick=()=>{let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");while(h.length){let z=h.pop();if(watched.has(z.id)){watched.delete(z.id);localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});save();render();buildStats();break}}};
+document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>switchView("homeView"));
+$("navBrowse").onclick=()=>{buildBrowse();switchView("browseView")};
+$("navStats").onclick=()=>{buildStats();switchView("statsView")};
+
+$("navNext").onclick=()=>$("jump").click();
+$("navHome").onclick=()=>{switchView("homeView");f="all";q="";$("search").value="";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();scrollTo({top:0,behavior:"smooth"})};
+(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history");if(Array.isArray(w)){watched=new Set(w);localStorage.setItem(KEY,JSON.stringify(w))}else await dbSet("watched",[...watched]);if(Array.isArray(h))localStorage.setItem("twd-watch-history",JSON.stringify(h));render()}catch(e){}})();
+
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}</script></body></html>
