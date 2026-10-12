@@ -30,7 +30,10 @@ Night-time mobile legibility and one-handed reach matter most.
 ## Capabilities and Constraints
 - One HTML file; the dataset is a single inline source line that must stay
   byte-intact when the UI is edited.
-- localStorage (`twd-universe-progress-v2`) + IndexedDB (`state`); export/import/reset.
+- localStorage (`twd-universe-progress-v2`) + IndexedDB (`state`); versioned JSON
+  backups include watched episodes and history. Import validates episode IDs,
+  confirms replacement, and accepts older v2 backups (which contain no history).
+  Reset clears both stores.
 - Views: Home / Browse / Stats. Confidence per entry: high vs estimated.
 - Basic auth in front; service worker offline; no runtime external requests.
 

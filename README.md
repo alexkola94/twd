@@ -16,6 +16,8 @@ docker compose --project-name twd \
 ```
 
 Verify that `twd-app-1` is running and that `https://twd.generalsvc.com/`
-returns the login gate (`401` without a session). Browser progress still needs
-a tested export/import path before it is recoverable across devices; do not
-claim server-side backup for it.
+returns the login gate (`401` without a session). Browser progress stays on the
+device. Use **Log tools → Export backup** to save a JSON file, then move it
+through Files/iCloud Drive or another private channel. **Import backup** checks
+the file and asks before replacing local progress; older v2 files are accepted
+but do not contain watch history. The server does not back up browser progress.

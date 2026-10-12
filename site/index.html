@@ -390,12 +390,13 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 
 <dialog id="dlg">
   <h3>Log tools</h3>
-  <div class="muted" style="font-size:11px">Back up your progress or move it to another device.</div>
+  <div class="muted" style="font-size:11px">Progress stays in this browser. Export creates a file you can keep or move; import replaces this device's progress.</div>
   <button class="db" id="exportB">Export backup</button>
   <button class="db" id="importB">Import backup</button>
   <button class="db danger" id="resetB">Reset progress</button>
+  <div class="muted" id="backupStatus" role="status" aria-live="polite" style="font-size:11px;min-height:1.4em"></div>
   <button class="db" onclick="dlg.close()">Close</button>
-  <input hidden type="file" accept=".json" id="fi">
+  <input hidden type="file" accept=".json,application/json" id="fi">
 </dialog>
 
 <script>
@@ -405,6 +406,32 @@ const DBNAME="TWDUniverseTracker",STORE="state";
 function dbOpen(){return new Promise((res,rej)=>{let r=indexedDB.open(DBNAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function dbGet(k){let db=await dbOpen();return new Promise((res,rej)=>{let r=db.transaction(STORE).objectStore(STORE).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function dbSet(k,v){let db=await dbOpen();return new Promise((res,rej)=>{let r=db.transaction(STORE,"readwrite").objectStore(STORE).put(v,k);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+async function dbSetMany(values){let db=await dbOpen();return new Promise((res,rej)=>{let tx=db.transaction(STORE,"readwrite"),s=tx.objectStore(STORE);Object.entries(values).forEach(([k,v])=>s.put(v,k));tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error||new Error("IndexedDB write failed"));tx.onabort=()=>rej(tx.error||new Error("IndexedDB write aborted"))})}
+
+const BACKUP_APP="TWD Watch Tracker",BACKUP_VERSION=3,MAX_BACKUP_BYTES=1048576,MAX_HISTORY_ENTRIES=10000;
+const KNOWN_EPISODE_IDS=new Set(all.map(x=>x.id));
+let progressReady=Promise.resolve();
+function parseProgressBackup(d,knownIds){
+ if(!d||typeof d!=="object"||Array.isArray(d)||d.app!==BACKUP_APP||![2,3].includes(d.version)||!Array.isArray(d.watched))throw new Error("This is not a supported TWD backup.");
+ if(d.watched.length>knownIds.size)throw new Error("The backup contains too many episode IDs.");
+ const watched=new Set();
+ for(const id of d.watched){if(!Number.isSafeInteger(id)||!knownIds.has(id))throw new Error("The backup contains an unknown episode ID.");watched.add(id)}
+ let history=[];
+ if(d.version===3){
+  if(!Array.isArray(d.history)||d.history.length>MAX_HISTORY_ENTRIES)throw new Error("The backup history is missing or too large.");
+  history=d.history.map(x=>{if(!x||typeof x!=="object"||!Number.isSafeInteger(x.id)||!knownIds.has(x.id)||!Number.isSafeInteger(x.t)||x.t<0||x.t>8.64e15)throw new Error("The backup contains an invalid history entry.");return{id:x.id,t:x.t}});
+ }
+ return{watched:[...watched].sort((a,b)=>a-b),history,version:d.version};
+}
+async function persistProgressArrays(nextWatched,nextHistory){
+ const previousWatched=localStorage.getItem(KEY),previousHistory=localStorage.getItem("twd-watch-history");
+ const restore=(key,value)=>value===null?localStorage.removeItem(key):localStorage.setItem(key,value);
+ try{
+  localStorage.setItem(KEY,JSON.stringify(nextWatched));
+  localStorage.setItem("twd-watch-history",JSON.stringify(nextHistory));
+  await dbSetMany({watched:nextWatched,history:nextHistory});
+ }catch(error){try{restore(KEY,previousWatched);restore("twd-watch-history",previousHistory)}catch{}throw error}
+}
 
 let watched=new Set(JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("twd-universe-progress-v1")||"[]")),f="all",q="";
 const $=id=>document.getElementById(id),esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -503,9 +530,37 @@ $("search").oninput=e=>{q=e.target.value;render()};document.querySelectorAll(".f
 $("jump").onclick=()=>{let n=next();if(!n)return;f="all";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();setTimeout(()=>$("ep-"+n.id)?.scrollIntoView({behavior:"smooth",block:"center"}),30)};
 $("mark").onclick=()=>{let n=next();if(n){watched.add(n.id);let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id:n.id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});save();render();let _hc=document.getElementById("heroContinue");if(_hc){_hc.classList.remove("stamped");void _hc.offsetWidth;_hc.classList.add("stamped");}}};
 $("tool").onclick=()=>dlg.showModal();
-$("exportB").onclick=()=>{let blob=new Blob([JSON.stringify({app:"TWD Watch Tracker",version:2,date:new Date().toISOString(),watched:[...watched]},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="twd-progress.json";a.click();URL.revokeObjectURL(a.href)};
-$("importB").onclick=()=>fi.click();fi.onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.watched))throw 0;watched=new Set(d.watched.map(Number));save();render();dlg.close()}catch{alert("Invalid TWD backup.")}};
-$("resetB").onclick=()=>{if(confirm("Reset all watched episodes?")){watched.clear();save();render();dlg.close()}};
+$("exportB").onclick=async()=>{
+ try{
+  await progressReady;
+  let history;
+  try{history=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");if(!Array.isArray(history))throw new Error("invalid history")}catch{history=await dbGet("history");if(!Array.isArray(history))throw new Error("Watch history could not be read.")}
+  const backup={app:BACKUP_APP,version:BACKUP_VERSION,date:new Date().toISOString(),watched:[...watched],history};
+  const clean=parseProgressBackup(backup,KNOWN_EPISODE_IDS),blob=new Blob([JSON.stringify({...backup,watched:clean.watched,history:clean.history},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=`twd-progress-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  $("backupStatus").textContent=`Backup download started with ${clean.watched.length} watched episodes and ${clean.history.length} history entries. Keep the file in Files or another safe place.`;
+ }catch(error){$("backupStatus").textContent=error.message||"Backup could not be created."}
+};
+$("importB").onclick=()=>{fi.value="";fi.click()};
+fi.onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  await progressReady;
+  if(file.size>MAX_BACKUP_BYTES)throw new Error("This backup is larger than 1 MB.");
+  const backup=JSON.parse(await file.text()),restore=parseProgressBackup(backup,KNOWN_EPISODE_IDS);
+  const legacyNote=restore.version===2?" This older backup has no watch history, so this device's history will also be cleared.":"";
+  if(!confirm(`Replace this device's progress with ${restore.watched.length} watched episodes and ${restore.history.length} history entries from this backup? Export current progress first if you need it.${legacyNote}`))return;
+  await persistProgressArrays(restore.watched,restore.history);
+  watched=new Set(restore.watched);render();buildStats();
+  $("backupStatus").textContent=`Restored ${restore.watched.length} watched episodes and ${restore.history.length} history entries.`;
+ }catch(error){$("backupStatus").textContent=error.message||"Backup could not be imported."}
+ finally{e.target.value=""}
+};
+$("resetB").onclick=async()=>{
+ if(!confirm("Reset all watched episodes and watch history on this device?"))return;
+ try{await progressReady;await persistProgressArrays([],[]);watched.clear();render();buildStats();dlg.close()}
+ catch(error){$("backupStatus").textContent=error.message||"Progress could not be reset."}
+};
 render();
 
 $("hcButton").onclick=()=>$("jump").click();
@@ -547,6 +602,6 @@ $("navStats").onclick=()=>{buildStats();switchView("statsView")};
 
 $("navNext").onclick=()=>$("jump").click();
 $("navHome").onclick=()=>{switchView("homeView");f="all";q="";$("search").value="";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();scrollTo({top:0,behavior:"smooth"})};
-(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history");if(Array.isArray(w)){watched=new Set(w);localStorage.setItem(KEY,JSON.stringify(w))}else await dbSet("watched",[...watched]);if(Array.isArray(h))localStorage.setItem("twd-watch-history",JSON.stringify(h));render()}catch(e){}})();
+progressReady=(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history");if(Array.isArray(w)){watched=new Set(w);localStorage.setItem(KEY,JSON.stringify(w))}else await dbSet("watched",[...watched]);if(Array.isArray(h))localStorage.setItem("twd-watch-history",JSON.stringify(h));render()}catch(e){}})();
 
 </script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}</script></body></html>
