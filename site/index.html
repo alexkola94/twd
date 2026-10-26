@@ -281,6 +281,23 @@ input[type="search"], input[type="text"], select { font-size: 16px; }
 /* Keep functional labels legible on the archival paper. */
 .logmark i{color:var(--ink-dim)}
 .navb,.qtag,.tiny,.provenance,.footer,.qaNote,.qaLegend,.epmeta{font-size:12px}
+
+/* Reader-first field log: complete titles, honest empty history, clear tools. */
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.statsGuide{border:1px solid var(--rule-strong);background:var(--paper2);color:var(--ink-dim);font-size:13px;line-height:1.55;padding:12px 14px;margin:16px 0 0}
+.statsGuide[hidden]{display:none}
+.undo:disabled{color:var(--ink-faint);border-color:var(--rule);cursor:default;opacity:.7}
+.toolStatus{font-size:13px;line-height:1.55;min-height:1.4em;margin-top:10px}
+.toolStatus:not(:empty){padding:10px 12px;border:1px solid var(--rule-strong);background:var(--paper)}
+dialog{max-height:calc(100dvh - 32px);overflow-y:auto}
+@media(max-width:520px){
+  .browseGrid{grid-template-columns:minmax(0,1fr)}
+  .browseCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:12px;min-height:74px}
+  .browseCard .posterMark{display:none}
+  .browseCard b{grid-column:1;grid-row:1;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+  .browseCard span{grid-column:2;grid-row:1;font-size:12px;white-space:nowrap;margin-top:2px}
+  .browseCard .mini{grid-column:1 / -1;grid-row:2;margin-top:8px}
+}
 </style>
 </head>
 <body>
@@ -361,19 +378,20 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 
   <div class="sticky">
     <div class="controls">
+      <label class="srOnly" for="search">Search episodes and eras</label>
       <input class="search" id="search" placeholder="Search the log">
       <button class="tool" id="tool" aria-label="Tools"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
     </div>
-    <div class="filters">
-      <button class="filter on" data-f="all">All</button>
-      <button class="filter" data-f="todo">Unwatched</button>
-      <button class="filter" data-f="done">Watched</button>
+    <div class="filters" role="group" aria-label="Episode status filters">
+      <button class="filter on" data-f="all" aria-pressed="true">All</button>
+      <button class="filter" data-f="todo" aria-pressed="false">Unwatched</button>
+      <button class="filter" data-f="done" aria-pressed="false">Watched</button>
     </div>
   </div>
 
   <main id="list"></main>
 
-  <nav class="bottomnav">
+  <nav class="bottomnav" aria-label="Watch log sections">
     <button class="navb active" id="navHome"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
     <button class="navb" id="navNext"><svg viewBox="0 0 24 24"><path d="M7 4l10 8-10 8z"/></svg>Next</button>
     <button class="navb" id="navBrowse"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Browse</button>
@@ -400,6 +418,7 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
     <div class="bigstat"><b id="stDays">0</b><span>active days</span></div>
     <div class="bigstat"><b id="stStreak">0</b><span>day streak</span></div>
   </div>
+  <p class="statsGuide" id="statsGuide" hidden></p>
   <h3 class="sectionLabel">Activity · 6 months</h3>
   <div class="heatmap" id="heatmap"></div>
   <button class="undo" id="undoBtn">Undo last watched</button>
@@ -411,13 +430,13 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 
 <div class="iosHint" id="iosHint"><button onclick="this.parentElement.style.display='none'" aria-label="Dismiss">✕</button><b>Install on iPhone</b><br>Safari → Share → Add to Home Screen</div>
 
-<dialog id="dlg">
-  <h3>Log tools</h3>
-  <div class="muted" style="font-size:11px">Progress stays in this browser. Export creates a file you can keep or move; import replaces this device's progress.</div>
+<dialog id="dlg" aria-labelledby="toolsTitle" aria-describedby="toolsDesc">
+  <h3 id="toolsTitle">Log tools</h3>
+  <div class="muted" id="toolsDesc" style="font-size:13px">Progress stays in this browser. Export creates a file you can keep or move; import replaces this device's progress.</div>
   <button class="db" id="exportB">Export backup</button>
   <button class="db" id="importB">Import backup</button>
   <button class="db danger" id="resetB">Reset progress</button>
-  <div class="muted" id="backupStatus" role="status" aria-live="polite" style="font-size:11px;min-height:1.4em"></div>
+  <div class="muted toolStatus" id="backupStatus" role="status" aria-live="polite"></div>
   <button class="db" onclick="dlg.close()">Close</button>
   <input hidden type="file" accept=".json,application/json" id="fi">
 </dialog>
@@ -550,9 +569,10 @@ function render(){
  $("list").innerHTML=shown?out:'<div class="empty">Nothing found.</div>';
  document.querySelectorAll(".eraToggle").forEach(b=>b.onclick=()=>b.closest(".era").classList.toggle("collapsed"));document.querySelectorAll(".cb").forEach(c=>c.onchange=e=>{let id=+e.target.dataset.id;if(e.target.checked){watched.add(id);let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});}else watched.delete(id);save();render();stats()});stats()
 }
-$("search").oninput=e=>{q=e.target.value;render()};document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("on"));b.classList.add("on");f=b.dataset.f;render()});
-$("jump").onclick=()=>{let n=next();if(!n)return;f="all";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();setTimeout(()=>$("ep-"+n.id)?.scrollIntoView({behavior:"smooth",block:"center"}),30)};
+$("search").oninput=e=>{q=e.target.value;render()};document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filter").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true");f=b.dataset.f;render()});
+$("jump").onclick=()=>{let n=next();if(!n)return;f="all";document.querySelectorAll(".filter").forEach(x=>{let active=x.dataset.f==="all";x.classList.toggle("on",active);x.setAttribute("aria-pressed",String(active))});render();setTimeout(()=>$("ep-"+n.id)?.scrollIntoView({behavior:"smooth",block:"center"}),30)};
 $("mark").onclick=()=>{let n=next();if(n){watched.add(n.id);let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id:n.id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});save();render();let _hc=document.getElementById("heroContinue");if(_hc){_hc.classList.remove("stamped");void _hc.offsetWidth;_hc.classList.add("stamped");}}};
+function countLabel(n,one,many){return n+" "+(n===1?one:many)}
 $("tool").onclick=()=>dlg.showModal();
 $("exportB").onclick=async()=>{
  try{
@@ -562,7 +582,7 @@ $("exportB").onclick=async()=>{
   const backup={app:BACKUP_APP,version:BACKUP_VERSION,date:new Date().toISOString(),watched:[...watched],history};
   const clean=parseProgressBackup(backup,KNOWN_EPISODE_IDS),blob=new Blob([JSON.stringify({...backup,watched:clean.watched,history:clean.history},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download=`twd-progress-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  $("backupStatus").textContent=`Backup download started with ${clean.watched.length} watched episodes and ${clean.history.length} history entries. Keep the file in Files or another safe place.`;
+  $("backupStatus").textContent=`Backup download started with ${countLabel(clean.watched.length,"watched episode","watched episodes")} and ${countLabel(clean.history.length,"history entry","history entries")}. Keep the file in Files or another safe place.`;
  }catch(error){$("backupStatus").textContent=error.message||"Backup could not be created."}
 };
 $("importB").onclick=()=>{fi.value="";fi.click()};
@@ -573,10 +593,10 @@ fi.onchange=async e=>{
   if(file.size>MAX_BACKUP_BYTES)throw new Error("This backup is larger than 1 MB.");
   const backup=JSON.parse(await file.text()),restore=parseProgressBackup(backup,KNOWN_EPISODE_IDS);
   const legacyNote=restore.version===2?" This older backup has no watch history, so this device's history will also be cleared.":"";
-  if(!confirm(`Replace this device's progress with ${restore.watched.length} watched episodes and ${restore.history.length} history entries from this backup? Export current progress first if you need it.${legacyNote}`))return;
+  if(!confirm(`Replace this device's progress with ${countLabel(restore.watched.length,"watched episode","watched episodes")} and ${countLabel(restore.history.length,"history entry","history entries")} from this backup? Export current progress first if you need it.${legacyNote}`))return;
   await persistProgressArrays(restore.watched,restore.history);
   watched=new Set(restore.watched);render();buildStats();
-  $("backupStatus").textContent=`Restored ${restore.watched.length} watched episodes and ${restore.history.length} history entries.`;
+  $("backupStatus").textContent=`Restored ${countLabel(restore.watched.length,"watched episode","watched episodes")} and ${countLabel(restore.history.length,"history entry","history entries")}.`;
  }catch(error){$("backupStatus").textContent=error.message||"Backup could not be imported."}
  finally{e.target.value=""}
 };
@@ -613,6 +633,8 @@ function openSeries(name){
 function recordHistory(id){let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{})}
 function buildStats(){
  let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]"), now=Date.now(), day=86400000;
+ const guide=$("statsGuide");guide.hidden=h.length>0;if(!h.length)guide.textContent=watched.size?"Watched entries have no dated activity here. New watches will appear in this record.":"Mark your first entry to begin a dated activity record on this device.";
+ $("undoBtn").disabled=!h.some(z=>watched.has(z.id));
  $("stTotal").textContent=watched.size;$("stHours").textContent=Math.round(all.filter(x=>watched.has(x.id)).reduce((a,x)=>a+estMinutes(x),0)/60)+"h";
  let days=[...new Set(h.map(z=>new Date(z.t).toISOString().slice(0,10)))];$("stDays").textContent=days.length;$("stStreak").textContent=$("streak").textContent;
  let counts={};h.forEach(z=>{let k=new Date(z.t).toISOString().slice(0,10);counts[k]=(counts[k]||0)+1});
@@ -625,7 +647,7 @@ $("navBrowse").onclick=()=>{buildBrowse();switchView("browseView")};
 $("navStats").onclick=()=>{buildStats();switchView("statsView")};
 
 $("navNext").onclick=()=>$("jump").click();
-$("navHome").onclick=()=>{switchView("homeView");f="all";q="";$("search").value="";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();scrollTo({top:0,behavior:"smooth"})};
+$("navHome").onclick=()=>{switchView("homeView");f="all";q="";$("search").value="";document.querySelectorAll(".filter").forEach(x=>{let active=x.dataset.f==="all";x.classList.toggle("on",active);x.setAttribute("aria-pressed",String(active))});render();scrollTo({top:0,behavior:"smooth"})};
 progressReady=(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history");if(Array.isArray(w)){watched=new Set(w);localStorage.setItem(KEY,JSON.stringify(w))}else await dbSet("watched",[...watched]);if(Array.isArray(h))localStorage.setItem("twd-watch-history",JSON.stringify(h));render()}catch(e){}})();
 
 </script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}</script></body></html>
