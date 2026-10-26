@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16120e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,7 +20,7 @@
 
 :root{
   --bg:#16120e; --paper:#1c1712; --paper2:#231d16; --paper3:#2a231b;
-  --ink:#e8e1d5; --ink-dim:#a69b8c; --ink-faint:#83786a;
+  --ink:#e8e1d5; --ink-dim:#a69b8c; --ink-faint:#a29585;
   --rule:#332a21; --rule-strong:#4b4033;
   --accent:#a84a31; --accent-deep:#7e3a28; --on-accent:#f7f0e6;
   --ochre:#b8995a; --ochre-deep:#8a7440;
@@ -261,6 +261,26 @@ h1{animation:stampIn .5s cubic-bezier(.2,.8,.2,1) both .04s}
 .nextcard.complete .stamp{display:none}
 .nextcard.complete .actions{display:none}
 .nextcard.complete .seriesMark{color:var(--accent)}
+
+/* workspace-polish:twd:2026-10-24 */
+/* Preserve the archival log; make keyboard and mobile controls easier to use. */
+body { min-height: 100dvh; }
+:is(button, a, input, select, summary):focus-visible { outline: 2px solid var(--ochre); outline-offset: 3px; }
+button, summary { touch-action: manipulation; }
+input[type="search"], input[type="text"], select { font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* Current task leads the record; no change to progress storage or chronology. */
+.next-meta{margin-top:8px;color:var(--ink-dim);font-size:13px;line-height:1.5}
+.nextcard{margin-top:20px;margin-bottom:16px}
+.nextcard .stamp{color:var(--ink-dim)}
+.nextcard .actions{flex-wrap:wrap}
+.metrics .metric b{font-size:22px}
+.ledger-meta,.metric span,.act span,.browseCard span,.seasonCard .ss,.seriescard span{font-size:12px}
+:is(button,a,input):focus-visible{outline:2px solid var(--ochre);outline-offset:3px}
+:is(.hcTitle,.seriesMark,.next-meta){overflow-wrap:anywhere}
+/* Keep functional labels legible on the archival paper. */
+.logmark i{color:var(--ink-dim)}
+.navb,.qtag,.tiny,.provenance,.footer,.qaNote,.qaLegend,.epmeta{font-size:12px}
 </style>
 </head>
 <body>
@@ -292,6 +312,21 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 
 <div id="homeView" class="view active">
 
+  <div class="nextcard" id="heroContinue">
+    <div class="stamp">next entry</div>
+    <div class="seriesMark" id="seriesMark"></div>
+    <div class="hcTitle" id="hcTitle"></div>
+    <div class="next-meta" id="nextMeta"></div>
+    <div class="hcShow" id="hcShow" hidden></div>
+    <div class="nexttext" id="nextText" hidden></div>
+    <div class="actions">
+      <button class="primary" id="mark">Mark watched</button>
+      <button class="secondary" id="jump">Find in list</button>
+      <button class="secondary" id="hcButton" hidden></button>
+    </div>
+  </div>
+
+
   <div class="ledger">
     <div class="ledger-head">
       <div class="pct" id="pct">0%</div>
@@ -305,18 +340,6 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
     </div>
   </div>
 
-  <div class="nextcard" id="heroContinue">
-    <div class="stamp">next entry</div>
-    <div class="seriesMark" id="seriesMark"></div>
-    <div class="hcTitle" id="hcTitle"></div>
-    <div class="hcShow" id="hcShow" hidden></div>
-    <div class="nexttext" id="nextText" hidden></div>
-    <div class="actions">
-      <button class="primary" id="mark">Mark watched</button>
-      <button class="secondary" id="jump">Find in list</button>
-      <button class="secondary" id="hcButton" hidden></button>
-    </div>
-  </div>
 
   <div class="activity">
     <div class="act"><b id="todayCount">0</b><span>today</span></div>
@@ -489,6 +512,7 @@ function stats(){
  };
  if(nn){let th=themes[seriesName(nn.text)]||["#28331d","#111612","#b8d64e"];document.documentElement.style.setProperty("--heroA",th[0]);document.documentElement.style.setProperty("--heroB",th[1]);document.documentElement.style.setProperty("--seriesAccent",th[2]);$("seriesMark").textContent=seriesName(nn.text);}
  if(nn){$("hcShow").textContent=seriesName(nn.text);$("hcTitle").textContent=`#${String(nn.id).padStart(3,"0")} · ${nn.title||nn.text.split(" — ").slice(-1)[0]}`;}else{$("hcShow").textContent="";$("hcTitle").textContent="You survived the entire Walking Dead universe.";$("seriesMark").textContent="COMPLETE";}
+ $("nextMeta").textContent=nn?`${estMinutes(nn)} min ${nn.runtime&&nn.runtimeSource!=="title-verified"?"runtime":"estimated runtime"} · ${chronoConfidence(nn)[0]==="estimated"?"estimated placement":"high confidence placement"}`:"All 426 entries watched";
  const sg={};
  all.forEach(x=>{let key=x.season?`${seriesName(x.text)}|S${String(x.season).padStart(2,"0")}`:`${seriesName(x.text)}|Specials`; (sg[key]??=[]).push(x)});
  $("seasonGrid").innerHTML=Object.entries(sg).map(([k,g])=>{let d=g.filter(x=>watched.has(x.id)).length,p=Math.round(d/g.length*100),[name,seas]=k.split("|");return `<div class="seasonCard ${p===100?"complete":""}"><div class="ring" style="--p:${p}"><span>${p}%</span></div><div class="sn">${esc(name)}</div><div class="ss">${seas} · ${d}/${g.length}</div></div>`}).join("");
