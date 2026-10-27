@@ -1,5 +1,5 @@
-const C='twd-v8-ledger-20261026';
-const A=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./fonts/staatliches-latin-400-normal.woff2','./fonts/public-sans-latin-400-normal.woff2','./fonts/public-sans-latin-600-normal.woff2','./fonts/public-sans-latin-800-normal.woff2'];
+const C='twd-v9-selected-logo-20261027';
+const A=['./','./index.html','./manifest.webmanifest','./brand-mark.svg','./icon-180.png','./icon-192.png','./icon-512.png','./fonts/staatliches-latin-400-normal.woff2','./fonts/public-sans-latin-400-normal.woff2','./fonts/public-sans-latin-600-normal.woff2','./fonts/public-sans-latin-800-normal.woff2'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
   e.waitUntil((async()=>{
