@@ -1,6 +1,6 @@
 services:
   app:
-    image: node:22.23.4-alpine
+    image: node:20-alpine
     restart: unless-stopped
     command: ["node", "/app/server.js"]
     env_file: /root/.srv-twd.env
