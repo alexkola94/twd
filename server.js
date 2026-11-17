@@ -184,7 +184,7 @@ const LOGIN_PAGE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16120e">
 <title>Log in · TWD Watch Log</title>
 <link rel="icon" href="/icon-192.png">
@@ -196,7 +196,11 @@ const LOGIN_PAGE = `<!doctype html>
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Public Sans',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.085;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body::after{content:"";position:fixed;inset:-10% -40%;pointer-events:none;background:radial-gradient(ellipse 34% 26% at 26% 62%,rgba(232,225,213,.075),transparent 70%),radial-gradient(ellipse 30% 22% at 72% 34%,rgba(168,74,49,.06),transparent 70%),radial-gradient(ellipse 40% 20% at 58% 84%,rgba(232,225,213,.05),transparent 70%)}
+@keyframes fog{from{transform:translate3d(-9%,0,0)}to{transform:translate3d(9%,2%,0)}}
+@keyframes grain{0%{transform:translate3d(0,0,0)}12.5%{transform:translate3d(-28px,14px,0)}25%{transform:translate3d(18px,-34px,0)}37.5%{transform:translate3d(-12px,30px,0)}50%{transform:translate3d(26px,-8px,0)}62.5%{transform:translate3d(-34px,-22px,0)}75%{transform:translate3d(8px,36px,0)}87.5%{transform:translate3d(-20px,-30px,0)}}
+@media (prefers-reduced-motion:no-preference){body::after{animation:fog 48s ease-in-out infinite alternate}body::before{animation:grain 1s steps(1,end) infinite}}
+body::before{content:"";position:fixed;inset:-80px;pointer-events:none;opacity:.085;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 ::selection{background:var(--accent);color:var(--on-accent)}
 .gate{position:relative;z-index:1;width:100%;max-width:330px;display:flex;flex-direction:column;align-items:center}
 .logmark{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule-strong);border-radius:2px;color:var(--accent);font-family:'Staatliches';font-size:14px;letter-spacing:.08em;margin-bottom:16px}
@@ -204,7 +208,7 @@ h1{margin:0;font-family:'Staatliches';font-weight:400;font-size:34px;line-height
 .sub{margin:8px 0 28px;color:var(--ink-dim);font-size:12px;letter-spacing:.04em}
 .panel{width:100%;border:1px solid var(--rule-strong);background:var(--paper);padding:20px 18px 18px;border-radius:2px}
 .lbl{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:9px}
-input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--rule-strong);color:var(--ink);font-size:16px;padding:8px 0 9px;outline:none;border-radius:0;caret-color:var(--accent)}
+input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--rule-strong);color:var(--ink);font-size:16px;min-height:44px;padding:8px 0 9px;outline:none;border-radius:0;caret-color:var(--accent)}
 input:focus{border-bottom-color:var(--accent)}
 .err{color:var(--accent);font-size:11px;margin-top:10px;min-height:16px}
 button{width:100%;margin-top:14px;background:var(--accent);color:var(--on-accent);border:0;border-radius:2px;padding:13px;font-family:'Staatliches';font-size:15px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
