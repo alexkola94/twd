@@ -26,12 +26,22 @@ PRODUCT.md; this file owns the visual system only.
 | `--accent` | `#a84a31` | oxblood — watched state + primary action |
 | `--accent-deep` | `#7e3a28` | accent active/darker |
 | `--on-accent` | `#f7f0e6` | text on accent |
+| `--accent-text` | `#c96a50` | oxblood for small text on paper (stamp, badges) — keeps 4.5:1 |
 | `--ochre` | `#b8995a` | estimated-placement markers + progress fills |
 | `--ochre-deep` | `#8a7440` | ochre borders |
 
 Two accents only, both desaturated. Oxblood = the single "done/action" color;
 ochre = "estimated/uncertain". No other hues. A faint paper grain (inline SVG
-feTurbulence, opacity .085) sits over the ground; no scanlines, no gradients.
+feTurbulence, opacity .085) sits over the ground; no scanlines, and no gradients
+except the login gate's fog (below).
+
+**Login gate atmosphere (2026-11-13, asked for by the owner).** Only the login
+page in `server.js` moves on its own. The grain layer shifts by a few pixels
+eight times a second, like film stock, and one fixed fog layer behind the form
+drifts sideways over 48s: three soft radial patches, two in `--ink` at 5–7.5%
+alpha and one in `--accent` at 6%. Both animate `transform` only, sit under the
+form, and stand still under `prefers-reduced-motion`. The log itself
+(`site/index.html`) stays as it was: no fog and no moving grain while reading.
 
 ## Type
 
@@ -46,16 +56,25 @@ only "heading" that speaks; there are no kicker/eyebrow labels.
 
 ## Components & rules
 
-- **Cards are ruled sheets, not rounded tiles.** radius is 2px everywhere;
-  hairline `--rule` borders; adjacent cells share a single border via 1px gap
-  on a `--rule` grid background. No drop shadows except the mobile bottom nav.
-- **Progress** = a flat 4px rule filled in `--accent` (overall) / `--ochre`
+- **Calm linear update (2026-11-10).** The log follows the shared language in
+  `projects/design-foundation/calm-linear.md` on its own tokens. Panels are
+  rounded sheets: 20px (`--r-lg`) for the ledger, next-entry card and grouped
+  grids, 14px (`--r-md`) for episode groups and notes, pill for buttons, the
+  search field, filters, tags and back/undo controls. Grouped cells still share
+  a single hairline via a 1px gap on a `--rule` grid, now inside one rounded
+  container. Two soft shadows exist: `--lift` under the next-entry card and the
+  dialog, and one under the floating nav.
+- **Floating layers.** The sticky search bar and the bottom nav are translucent
+  (`--bg` / `--paper2` at about 82% over a blur) so the log shows through as it
+  scrolls. The nav is a 26px-radius floating bar; the active tab is a filled
+  rounded cell with an oxblood icon.
+- **Progress** = a 6px rounded rule filled in `--accent` (overall) / `--ochre`
   (per-series, per-season). No rings, no conic gradients, no glow.
 - **Watched state** = oxblood fill on the checkbox + strikethrough + reduced
   opacity. Not color-alone.
 - **Primary action** ("Mark watched") = oxblood filled, Staatliches caps.
-  Secondary = hairline ink outline.
-- **Next-entry card** = hairline panel with an oxblood "NEXT ENTRY" stamp label,
+  Secondary = hairline ink outline. Both are pills, at least 46px tall.
+- **Next-entry card** = raised rounded panel with an oxblood "NEXT ENTRY" stamp label,
   series name in ochre caps, then the title.
 - **Confidence markers** are plain small-caps words (`high` / `estimated` /
   `verified` / `runtime`), ochre for high, ink for estimated — never ● / ◆ / ✓.
@@ -64,7 +83,7 @@ only "heading" that speaks; there are no kicker/eyebrow labels.
 
 ## Bans (from craft floor, honoured)
 
-No gradient text; no glass/blur decoration; no neon glow; no kicker/eyebrow
+No gradient text; no gradients beyond the login gate's fog; no blur as decoration (only the two floating bars use it); no neon glow; no kicker/eyebrow
 above a heading; no side-tab accent border >1px; no conic progress rings; no
 hard offset shadows; no monospace-as-costume; no system display face.
 

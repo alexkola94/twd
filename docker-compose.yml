@@ -1,6 +1,6 @@
 services:
   app:
-    image: node:20-alpine
+    image: security-node:20261025
     restart: unless-stopped
     command: ["node", "/app/server.js"]
     env_file: /root/.srv-twd.env

@@ -20,7 +20,7 @@
 
 :root{
   --bg:#16120e; --paper:#1c1712; --paper2:#231d16; --paper3:#2a231b;
-  --ink:#e8e1d5; --ink-dim:#a69b8c; --ink-faint:#83786a;
+  --ink:#e8e1d5; --ink-dim:#a69b8c; --ink-faint:#a29585;
   --rule:#332a21; --rule-strong:#4b4033;
   --accent:#a84a31; --accent-deep:#7e3a28; --on-accent:#f7f0e6;
   --ochre:#b8995a; --ochre-deep:#8a7440;
@@ -269,6 +269,102 @@ body { min-height: 100dvh; }
 button, summary { touch-action: manipulation; }
 input[type="search"], input[type="text"], select { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* Current task leads the record; no change to progress storage or chronology. */
+.next-meta{margin-top:8px;color:var(--ink-dim);font-size:13px;line-height:1.5}
+.nextcard{margin-top:20px;margin-bottom:16px}
+.nextcard .stamp{color:var(--ink-dim)}
+.nextcard .actions{flex-wrap:wrap}
+.metrics .metric b{font-size:22px}
+.ledger-meta,.metric span,.act span,.browseCard span,.seasonCard .ss,.seriescard span{font-size:12px}
+:is(button,a,input):focus-visible{outline:2px solid var(--ochre);outline-offset:3px}
+:is(.hcTitle,.seriesMark,.next-meta){overflow-wrap:anywhere}
+/* Keep functional labels legible on the archival paper. */
+.logmark i{color:var(--ink-dim)}
+.navb,.qtag,.tiny,.provenance,.footer,.qaNote,.qaLegend,.epmeta{font-size:12px}
+
+/* Reader-first field log: complete titles, honest empty history, clear tools. */
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.statsGuide{border:1px solid var(--rule-strong);background:var(--paper2);color:var(--ink-dim);font-size:13px;line-height:1.55;padding:12px 14px;margin:16px 0 0}
+.statsGuide[hidden]{display:none}
+.undo:disabled{color:var(--ink-faint);border-color:var(--rule);cursor:default;opacity:.7}
+.toolStatus{font-size:13px;line-height:1.55;min-height:1.4em;margin-top:10px}
+.toolStatus:not(:empty){padding:10px 12px;border:1px solid var(--rule-strong);background:var(--paper)}
+dialog{max-height:calc(100dvh - 32px);overflow-y:auto}
+@media(max-width:520px){
+  .browseGrid{grid-template-columns:minmax(0,1fr)}
+  .browseCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:12px;min-height:74px}
+  .browseCard .posterMark{display:none}
+  .browseCard b{grid-column:1;grid-row:1;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+  .browseCard span{grid-column:2;grid-row:1;font-size:12px;white-space:nowrap;margin-top:2px}
+  .browseCard .mini{grid-column:1 / -1;grid-row:2;margin-top:8px}
+}
+/* visual-refresh-20261029: legible archival sheets and one-handed controls. */
+body::before { opacity: .035; }
+.loghead { padding-bottom: 24px; margin-bottom: 24px; }
+.logsub { line-height: 1.65; }
+.nextcard { padding: 22px; }
+.hcTitle { font-size: 22px; line-height: 1.35; }
+.next-meta { line-height: 1.65; }
+.nextcard .actions { gap: 12px; margin-top: 18px; }
+.ledger { padding: 22px; }
+.ledger-meta, .metric span, .epmeta { line-height: 1.6; }
+.ledger-head { align-items: flex-end; gap: 16px; }
+.filters { gap: 8px; }
+.filters .filter, .eraToggle { min-height: 44px; }
+.eraToggle { display: flex; align-items: center; gap: 10px; text-align: left; }
+.ep { padding-block: 16px; }
+.ep .et { line-height: 1.5; }
+.controls .search { font-size: 16px; min-height: 48px; }
+.bottomnav { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+.navb { min-height: 56px; letter-spacing: .04em; }
+.provenance { line-height: 1.7; }
+@media (min-width: 800px) { .app { max-width: 980px; padding-inline: 32px; } }
+@media (max-width: 480px) {
+  .nextcard, .ledger { padding: 20px 18px; }
+  .hcTitle { font-size: 21px; }
+  .nextcard .actions > button { flex: 1; }
+  .metrics { gap: 16px; }
+}
+.recent-title { font-family:Staatliches,sans-serif; font-size:18px; font-weight:400; margin:0 0 12px; }
+.metric { padding-right:12px; }
+.metric:last-child { padding-right:0; }
+.seasonCard.complete { box-shadow:none; border-color:var(--accent); }
+
+/* calm-linear:twd:2026-11-10 */
+/* Same graphite, ink, oxblood and ochre and the same type; rounded sheets, pill
+   controls and two floating bars. Language: projects/design-foundation/calm-linear.md */
+:root{--r-lg:20px;--r-md:14px;--r-sm:8px;--r-pill:999px;--lift:0 22px 48px -24px #000d;--accent-text:#c96a50;--app-pad:20px}
+@media (min-width:800px){:root{--app-pad:32px}}
+.loghead{border-bottom:0}
+.logmark i{border-radius:var(--r-sm)}
+.ledger,.nextcard,.activity,.seriesgrid,.seasonGrid,.browseGrid,.statsHero{border-radius:var(--r-lg)}
+.activity,.seriesgrid,.seasonGrid,.browseGrid,.statsHero{overflow:hidden}
+.seriesgrid{gap:1px}
+.nextcard{border-color:var(--rule);box-shadow:var(--lift)}
+.rulebar{height:6px}
+.rulebar,.rulebar>div,.mini{border-radius:var(--r-pill)}
+.primary,.secondary,.backbtn,.undo,.db,.search,.tool,.filter,.badge,.tiny,.qtag{border-radius:var(--r-pill)}
+.primary,.secondary{min-height:46px;padding-inline:22px}
+.backbtn{min-height:44px;padding-inline:18px}
+.undo,.db{min-height:46px}
+.search{padding-inline:18px}
+.filter{padding-inline:16px}
+.badge{color:var(--accent-text);padding-inline:9px}
+.recentbox,.qaNote,.iosHint,.statsGuide,.toolStatus:not(:empty){border-radius:var(--r-md)}
+.ep.first{border-radius:var(--r-md) var(--r-md) 0 0}
+.ep.last{border-radius:0 0 var(--r-md) var(--r-md)}
+.ep.first.last{border-radius:var(--r-md)}
+.ep.done{opacity:.6}
+.cb{width:22px;height:22px;border-color:var(--ink-dim);border-radius:7px}
+.heat{border-radius:3px}
+.browserHead{border-bottom:0}
+/* Floating layers: the log shows through as it scrolls. */
+.sticky{margin-inline:calc(var(--app-pad) * -1);padding-inline:var(--app-pad);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);border-bottom-color:color-mix(in srgb,var(--rule) 70%,transparent)}
+.bottomnav{padding:5px;border-color:color-mix(in srgb,var(--rule-strong) 70%,transparent);border-radius:26px;background:color-mix(in srgb,var(--paper2) 84%,transparent);-webkit-backdrop-filter:saturate(1.5) blur(16px);backdrop-filter:saturate(1.5) blur(16px);box-shadow:0 18px 40px -12px #000c}
+.navb{border-radius:21px}
+.navb.active{box-shadow:none}
+.navb.active svg{stroke:var(--accent-text)}
+dialog{padding:24px;border-color:var(--rule);border-radius:24px;box-shadow:var(--lift)}
 </style>
 </head>
 <body>
@@ -293,12 +389,27 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 <div class="app">
 
 <header class="loghead">
-  <div class="logmark"><i>TWD</i></div>
+  <div class="logmark"><img src="brand-mark.svg" alt="TWD Watch Log" width="64" height="64"></div>
   <h1>The Walking <br>Dead</h1>
   <div class="logsub"><b>chronological</b> watch log · 426 entries</div>
 </header>
 
 <div id="homeView" class="view active">
+
+  <div class="nextcard" id="heroContinue">
+    <div class="stamp">next entry</div>
+    <div class="seriesMark" id="seriesMark"></div>
+    <div class="hcTitle" id="hcTitle"></div>
+    <div class="next-meta" id="nextMeta"></div>
+    <div class="hcShow" id="hcShow" hidden></div>
+    <div class="nexttext" id="nextText" hidden></div>
+    <div class="actions">
+      <button class="primary" id="mark">Mark watched</button>
+      <button class="secondary" id="jump">Find in list</button>
+      <button class="secondary" id="hcButton" hidden></button>
+    </div>
+  </div>
+
 
   <div class="ledger">
     <div class="ledger-head">
@@ -313,18 +424,6 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
     </div>
   </div>
 
-  <div class="nextcard" id="heroContinue">
-    <div class="stamp">next entry</div>
-    <div class="seriesMark" id="seriesMark"></div>
-    <div class="hcTitle" id="hcTitle"></div>
-    <div class="hcShow" id="hcShow" hidden></div>
-    <div class="nexttext" id="nextText" hidden></div>
-    <div class="actions">
-      <button class="primary" id="mark">Mark watched</button>
-      <button class="secondary" id="jump">Find in list</button>
-      <button class="secondary" id="hcButton" hidden></button>
-    </div>
-  </div>
 
   <div class="activity">
     <div class="act"><b id="todayCount">0</b><span>today</span></div>
@@ -333,7 +432,7 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
     <div class="act"><b id="streak">0</b><span>streak</span></div>
   </div>
 
-  <div class="recent" id="recentWrap"><h3>Recently watched</h3><div class="recentbox" id="recentBox"></div></div>
+  <div class="recent" id="recentWrap"><h2 class="recent-title">Recently watched</h2><div class="recentbox" id="recentBox"></div></div>
 
   <h3 class="seriesTitle">Progress by series</h3>
   <div class="seriesgrid" id="seriesGrid"></div>
@@ -346,24 +445,18 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 
   <div class="sticky">
     <div class="controls">
-      <input class="search" id="search" placeholder="Search the log">
+      <label class="srOnly" for="search">Search episodes and eras</label>
+      <input class="search" id="search" type="search" placeholder="Search the log" aria-label="Search the log">
       <button class="tool" id="tool" aria-label="Tools"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
     </div>
-    <div class="filters">
-      <button class="filter on" data-f="all">All</button>
-      <button class="filter" data-f="todo">Unwatched</button>
-      <button class="filter" data-f="done">Watched</button>
+    <div class="filters" role="group" aria-label="Episode status filters">
+      <button class="filter on" data-f="all" aria-pressed="true">All</button>
+      <button class="filter" data-f="todo" aria-pressed="false">Unwatched</button>
+      <button class="filter" data-f="done" aria-pressed="false">Watched</button>
     </div>
   </div>
 
   <main id="list"></main>
-
-  <nav class="bottomnav">
-    <button class="navb active" id="navHome"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
-    <button class="navb" id="navNext"><svg viewBox="0 0 24 24"><path d="M7 4l10 8-10 8z"/></svg>Next</button>
-    <button class="navb" id="navBrowse"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Browse</button>
-    <button class="navb" id="navStats"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Stats</button>
-  </nav>
 
   <div class="provenance"><b id="dataHealth">426 entries</b> · stored on this device · no account · v8 RC</div>
   <div class="footer">The Walking Dead watch log · progress saved locally</div>
@@ -385,6 +478,7 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
     <div class="bigstat"><b id="stDays">0</b><span>active days</span></div>
     <div class="bigstat"><b id="stStreak">0</b><span>day streak</span></div>
   </div>
+  <p class="statsGuide" id="statsGuide" hidden></p>
   <h3 class="sectionLabel">Activity · 6 months</h3>
   <div class="heatmap" id="heatmap"></div>
   <button class="undo" id="undoBtn">Undo last watched</button>
@@ -392,17 +486,25 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
   <div class="seriesgrid" id="statsSeries"></div>
 </div>
 
+
+  <nav class="bottomnav" aria-label="Watch log sections">
+    <button class="navb active" id="navHome"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+    <button class="navb" id="navNext"><svg viewBox="0 0 24 24"><path d="M7 4l10 8-10 8z"/></svg>Next</button>
+    <button class="navb" id="navBrowse"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Browse</button>
+    <button class="navb" id="navStats"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Stats</button>
+  </nav>
+
 </div>
 
 <div class="iosHint" id="iosHint"><button onclick="this.parentElement.style.display='none'" aria-label="Dismiss">✕</button><b>Install on iPhone</b><br>Safari → Share → Add to Home Screen</div>
 
-<dialog id="dlg">
-  <h3>Log tools</h3>
-  <div class="muted" style="font-size:11px">Progress stays in this browser. Export creates a file you can keep or move; import replaces this device's progress.</div>
+<dialog id="dlg" aria-labelledby="toolsTitle" aria-describedby="toolsDesc">
+  <h3 id="toolsTitle">Log tools</h3>
+  <div class="muted" id="toolsDesc" style="font-size:13px">Progress stays in this browser. Export creates a file you can keep or move; import replaces this device's progress.</div>
   <button class="db" id="exportB">Export backup</button>
   <button class="db" id="importB">Import backup</button>
   <button class="db danger" id="resetB">Reset progress</button>
-  <div class="muted" id="backupStatus" role="status" aria-live="polite" style="font-size:11px;min-height:1.4em"></div>
+  <div class="muted toolStatus" id="backupStatus" role="status" aria-live="polite"></div>
   <button class="db" onclick="dlg.close()">Close</button>
   <input hidden type="file" accept=".json,application/json" id="fi">
 </dialog>
@@ -497,6 +599,7 @@ function stats(){
  };
  if(nn){let th=themes[seriesName(nn.text)]||["#28331d","#111612","#b8d64e"];document.documentElement.style.setProperty("--heroA",th[0]);document.documentElement.style.setProperty("--heroB",th[1]);document.documentElement.style.setProperty("--seriesAccent",th[2]);$("seriesMark").textContent=seriesName(nn.text);}
  if(nn){$("hcShow").textContent=seriesName(nn.text);$("hcTitle").textContent=`#${String(nn.id).padStart(3,"0")} · ${nn.title||nn.text.split(" — ").slice(-1)[0]}`;}else{$("hcShow").textContent="";$("hcTitle").textContent="You survived the entire Walking Dead universe.";$("seriesMark").textContent="COMPLETE";}
+ $("nextMeta").textContent=nn?`${estMinutes(nn)} min ${nn.runtime&&nn.runtimeSource!=="title-verified"?"runtime":"estimated runtime"} · ${chronoConfidence(nn)[0]==="estimated"?"estimated placement":"high confidence placement"}`:"All 426 entries watched";
  const sg={};
  all.forEach(x=>{let key=x.season?`${seriesName(x.text)}|S${String(x.season).padStart(2,"0")}`:`${seriesName(x.text)}|Specials`; (sg[key]??=[]).push(x)});
  $("seasonGrid").innerHTML=Object.entries(sg).map(([k,g])=>{let d=g.filter(x=>watched.has(x.id)).length,p=Math.round(d/g.length*100),[name,seas]=k.split("|");return `<div class="seasonCard ${p===100?"complete":""}"><div class="ring" style="--p:${p}"><span>${p}%</span></div><div class="sn">${esc(name)}</div><div class="ss">${seas} · ${d}/${g.length}</div></div>`}).join("");
@@ -530,13 +633,14 @@ function render(){
  let out="",shown=0;
  for(const s of sections){let its=s.items.filter(x=>{let ok=(x.text+" "+s.title).toLowerCase().includes(q.toLowerCase());return ok&&(f==="all"||(f==="done"&&watched.has(x.id))||(f==="todo"&&!watched.has(x.id)))});if(!its.length)continue;shown+=its.length;
  let d=s.items.filter(x=>watched.has(x.id)).length,p=Math.round(d/s.items.length*100);out+=`<section class="era" data-era="${esc(s.title)}"><div class="sh"><button class="eraToggle"><h2><span class="eraArrow"></span>${esc(s.title)} ${p===100?'<span class="badge">COMPLETE</span>':''}</h2></button><span>${d}/${s.items.length} · ${p}%</span></div><div class="sbar"><div style="width:${p}%"></div></div><div class="eraBody">`;
- its.forEach((x,k)=>out+=`<label id="ep-${x.id}" class="ep ${k===0?"first":""} ${k===its.length-1?"last":""} ${watched.has(x.id)?"done":""}"><input class="cb" type="checkbox" data-id="${x.id}" ${watched.has(x.id)?"checked":""}><div class="et"><span class="n">#${String(x.id).padStart(3,"0")}</span>${esc(x.text)}${x.title && !x.text.includes(`"${x.title}"`)?`<div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(x.title)} · ${x.runtime} min</div>`:(x.runtime?`<div style="color:var(--muted);font-size:11px;margin-top:3px">${x.runtime} min</div>`:"")}</div></label>`);out+="</div></section>"}
+ its.forEach((x,k)=>out+=`<label id="ep-${x.id}" class="ep ${k===0?"first":""} ${k===its.length-1?"last":""} ${watched.has(x.id)?"done":""}"><input class="cb" type="checkbox" data-id="${x.id}" ${watched.has(x.id)?"checked":""}><div class="et"><span class="n">#${String(x.id).padStart(3,"0")}</span>${esc(x.text)}${x.title && !x.text.includes(`"${x.title}"`)?`<div style="color:var(--ink-dim);font-size:11px;margin-top:3px">${esc(x.title)} · ${x.runtime} min</div>`:(x.runtime?`<div style="color:var(--ink-dim);font-size:11px;margin-top:3px">${x.runtime} min</div>`:"")}</div></label>`);out+="</div></section>"}
  $("list").innerHTML=shown?out:'<div class="empty">Nothing found.</div>';
  document.querySelectorAll(".eraToggle").forEach(b=>b.onclick=()=>b.closest(".era").classList.toggle("collapsed"));document.querySelectorAll(".cb").forEach(c=>c.onchange=e=>{let id=+e.target.dataset.id;if(e.target.checked){watched.add(id);let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});}else watched.delete(id);save();render();stats()});stats()
 }
-$("search").oninput=e=>{q=e.target.value;render()};document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("on"));b.classList.add("on");f=b.dataset.f;render()});
-$("jump").onclick=()=>{let n=next();if(!n)return;f="all";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();setTimeout(()=>$("ep-"+n.id)?.scrollIntoView({behavior:"smooth",block:"center"}),30)};
+$("search").oninput=e=>{q=e.target.value;render()};document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filter").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true");f=b.dataset.f;render()});
+$("jump").onclick=()=>{let n=next();if(!n)return;f="all";document.querySelectorAll(".filter").forEach(x=>{let active=x.dataset.f==="all";x.classList.toggle("on",active);x.setAttribute("aria-pressed",String(active))});render();setTimeout(()=>$("ep-"+n.id)?.scrollIntoView({behavior:"smooth",block:"center"}),30)};
 $("mark").onclick=()=>{let n=next();if(n){watched.add(n.id);let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id:n.id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{});save();render();let _hc=document.getElementById("heroContinue");if(_hc){_hc.classList.remove("stamped");void _hc.offsetWidth;_hc.classList.add("stamped");}}};
+function countLabel(n,one,many){return n+" "+(n===1?one:many)}
 $("tool").onclick=()=>dlg.showModal();
 $("exportB").onclick=async()=>{
  try{
@@ -546,7 +650,7 @@ $("exportB").onclick=async()=>{
   const backup={app:BACKUP_APP,version:BACKUP_VERSION,date:new Date().toISOString(),watched:[...watched],history};
   const clean=parseProgressBackup(backup,KNOWN_EPISODE_IDS),blob=new Blob([JSON.stringify({...backup,watched:clean.watched,history:clean.history},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download=`twd-progress-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  $("backupStatus").textContent=`Backup download started with ${clean.watched.length} watched episodes and ${clean.history.length} history entries. Keep the file in Files or another safe place.`;
+  $("backupStatus").textContent=`Backup download started with ${countLabel(clean.watched.length,"watched episode","watched episodes")} and ${countLabel(clean.history.length,"history entry","history entries")}. Keep the file in Files or another safe place.`;
  }catch(error){$("backupStatus").textContent=error.message||"Backup could not be created."}
 };
 $("importB").onclick=()=>{fi.value="";fi.click()};
@@ -557,10 +661,10 @@ fi.onchange=async e=>{
   if(file.size>MAX_BACKUP_BYTES)throw new Error("This backup is larger than 1 MB.");
   const backup=JSON.parse(await file.text()),restore=parseProgressBackup(backup,KNOWN_EPISODE_IDS);
   const legacyNote=restore.version===2?" This older backup has no watch history, so this device's history will also be cleared.":"";
-  if(!confirm(`Replace this device's progress with ${restore.watched.length} watched episodes and ${restore.history.length} history entries from this backup? Export current progress first if you need it.${legacyNote}`))return;
+  if(!confirm(`Replace this device's progress with ${countLabel(restore.watched.length,"watched episode","watched episodes")} and ${countLabel(restore.history.length,"history entry","history entries")} from this backup? Export current progress first if you need it.${legacyNote}`))return;
   await persistProgressArrays(restore.watched,restore.history);
   watched=new Set(restore.watched);render();buildStats();
-  $("backupStatus").textContent=`Restored ${restore.watched.length} watched episodes and ${restore.history.length} history entries.`;
+  $("backupStatus").textContent=`Restored ${countLabel(restore.watched.length,"watched episode","watched episodes")} and ${countLabel(restore.history.length,"history entry","history entries")}.`;
  }catch(error){$("backupStatus").textContent=error.message||"Backup could not be imported."}
  finally{e.target.value=""}
 };
@@ -592,11 +696,13 @@ function openSeries(name){
  $("browseGrid").style.display="none";
  $("seasonBrowser").innerHTML=`<button class="backbtn" id="backSeries">All series</button><div class="browserHead"><h2>${esc(name)}</h2><p>${g.filter(x=>watched.has(x.id)).length}/${g.length} watched</p></div><div class="browseGrid">${Object.entries(seasons).map(([sn,a])=>{let d=a.filter(x=>watched.has(x.id)).length,p=Math.round(d/a.length*100);return `<button class="browseCard seasonButton" data-sn="${encodeURIComponent(sn)}"><b>${sn}</b><span>${d}/${a.length} · ${p}%</span><div class="mini"><div style="width:${p}%"></div></div></button>`}).join("")}</div><div id="browseEpisodes"></div>`;
  $("backSeries").onclick=()=>{$("seasonBrowser").innerHTML="";$("browseGrid").style.display="grid"};
- document.querySelectorAll("[data-sn]").forEach(b=>b.onclick=()=>{let sn=decodeURIComponent(b.dataset.sn),a=seasons[sn];$("browseEpisodes").innerHTML=`<h3 class="sectionLabel">${sn}</h3>`+a.map(x=>`<label class="ep first last ${watched.has(x.id)?"done":""}" style="margin-bottom:6px"><input class="cb browsecb" type="checkbox" data-id="${x.id}" ${watched.has(x.id)?"checked":""}><div class="et"><span class="n">#${String(x.id).padStart(3,"0")}</span>${esc(x.title||x.text)}<div class="epmeta">${(()=>{let c=chronoConfidence(x);return `<span class="tiny ${c[0]==="estimated"?"qest":"qhigh"}">${c[0]==="estimated"?"estimated":"high"}</span>`})()}${x.verified?`<span class="tiny">verified</span>`:""}<span class="tiny">${x.runtime&&x.runtimeSource!=="title-verified"?"runtime":"runtime est."}</span></div></div></label>`).join("");document.querySelectorAll(".browsecb").forEach(c=>c.onchange=e=>{let id=+e.target.dataset.id;if(e.target.checked){watched.add(id);recordHistory(id)}else watched.delete(id);save();buildStats();openSeries(name)})});
+ document.querySelectorAll("[data-sn]").forEach(b=>b.onclick=()=>{let sn=decodeURIComponent(b.dataset.sn),a=seasons[sn];$("browseEpisodes").innerHTML=`<h3 class="sectionLabel">${sn}</h3>`+a.map(x=>`<label class="ep first last ${watched.has(x.id)?"done":""}" style="margin-bottom:6px"><input class="cb browsecb" type="checkbox" data-id="${x.id}" ${watched.has(x.id)?"checked":""}><div class="et"><span class="n">#${String(x.id).padStart(3,"0")}</span>${esc(x.title||x.text)}<div class="epmeta">${(()=>{let c=chronoConfidence(x);return `<span class="tiny ${c[0]==="estimated"?"qest":"qhigh"}">${c[0]==="estimated"?"estimated":"high"}</span>`})()}${x.verified?`<span class="tiny">verified</span>`:""}<span class="tiny">${x.runtime&&x.runtimeSource!=="title-verified"?"runtime":"runtime est."}</span></div></div></label>`).join("");document.querySelectorAll(".browsecb").forEach(c=>c.onchange=e=>{let id=+e.target.dataset.id;if(e.target.checked){watched.add(id);recordHistory(id)}else watched.delete(id);save();buildStats();openSeries(name);document.querySelector(`[data-sn="${CSS.escape(b.dataset.sn)}"]`)?.click();document.querySelector(`.browsecb[data-id="${id}"]`)?.focus()})});
 }
 function recordHistory(id){let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]");h.push({id,t:Date.now()});localStorage.setItem("twd-watch-history",JSON.stringify(h));dbSet("history",h).catch(()=>{})}
 function buildStats(){
  let h=JSON.parse(localStorage.getItem("twd-watch-history")||"[]"), now=Date.now(), day=86400000;
+ const guide=$("statsGuide");guide.hidden=h.length>0;if(!h.length)guide.textContent=watched.size?"Watched entries have no dated activity here. New watches will appear in this record.":"Mark your first entry to begin a dated activity record on this device.";
+ $("undoBtn").disabled=!h.some(z=>watched.has(z.id));
  $("stTotal").textContent=watched.size;$("stHours").textContent=Math.round(all.filter(x=>watched.has(x.id)).reduce((a,x)=>a+estMinutes(x),0)/60)+"h";
  let days=[...new Set(h.map(z=>new Date(z.t).toISOString().slice(0,10)))];$("stDays").textContent=days.length;$("stStreak").textContent=$("streak").textContent;
  let counts={};h.forEach(z=>{let k=new Date(z.t).toISOString().slice(0,10);counts[k]=(counts[k]||0)+1});
@@ -608,8 +714,8 @@ document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>switchView("ho
 $("navBrowse").onclick=()=>{buildBrowse();switchView("browseView")};
 $("navStats").onclick=()=>{buildStats();switchView("statsView")};
 
-$("navNext").onclick=()=>$("jump").click();
-$("navHome").onclick=()=>{switchView("homeView");f="all";q="";$("search").value="";document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));render();scrollTo({top:0,behavior:"smooth"})};
+$("navNext").onclick=()=>{switchView("homeView");$("jump").click()};
+$("navHome").onclick=()=>{switchView("homeView");f="all";q="";$("search").value="";document.querySelectorAll(".filter").forEach(x=>{let active=x.dataset.f==="all";x.classList.toggle("on",active);x.setAttribute("aria-pressed",String(active))});render();scrollTo({top:0,behavior:"smooth"})};
 progressReady=(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history");if(Array.isArray(w)){watched=new Set(w);localStorage.setItem(KEY,JSON.stringify(w))}else await dbSet("watched",[...watched]);if(Array.isArray(h))localStorage.setItem("twd-watch-history",JSON.stringify(h));render()}catch(e){}})();
 
 </script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}</script></body></html>
