@@ -3,16 +3,18 @@
  * TWD watch log — auth gate + static file server (zero dependencies).
  * Session: stateless HMAC-signed cookie, 30 days.
  * Unauthenticated GETs (except public assets) receive the themed login page
- * as a 401. POST /login validates the password (scrypt) and sets the cookie.
+ * as a 401. POST /login validates the password (async scrypt) and sets the cookie.
+ * Failed logins are limited per client IP (429 + Retry-After).
  */
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const net = require('net');
 
 const ROOT = path.join(__dirname, 'site');
-const PORT = 80;
+const PORT = Number(process.env.PORT) || 80;
 const USER = (process.env.TWD_USER || 'alex').trim();
 const SALT = Buffer.from(process.env.TWD_SALT || '', 'hex');
 const PW_HASH = Buffer.from(process.env.TWD_PW_HASH || '', 'hex');
@@ -38,7 +40,62 @@ const MIME = {
 /* assets the login page + PWA install need without a session */
 const PUBLIC = ['/fonts/', '/icon-', '/manifest.webmanifest'];
 
-let fails = 0;
+/* Failed-login limits per client IP. Only failures count. */
+const FAIL_LIMITS = [
+  { windowMs: 15 * 60 * 1000, max: 5 },
+  { windowMs: 60 * 1000, max: 3 },
+];
+const MAX_TRACKED_IPS = 10000;
+const failures = new Map(); // ip -> timestamps of failed logins
+const inFlight = new Map(); // ip -> password checks running now (stops parallel bursts)
+const MAX_IN_FLIGHT = 2;
+
+/* Caddy on the Docker bridge (or a local curl) is the only trusted proxy; it
+   replaces any client X-Forwarded-For, so the rightmost entry is the client. */
+function trustedHop(address) {
+  const ip = String(address || '').replace(/^::ffff:/, '');
+  return ip === '127.0.0.1' || ip === '::1' || /^172\.18\.\d{1,3}\.\d{1,3}$/.test(ip);
+}
+function clientIp(req) {
+  const socket = String((req.socket && req.socket.remoteAddress) || '');
+  if (trustedHop(socket)) {
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+    if (net.isIP(forwarded)) return forwarded;
+  }
+  return socket.replace(/^::ffff:/, '') || 'unknown';
+}
+
+/* Seconds until this IP may try again, or 0 when it is not limited. */
+function retryAfter(ip, now = Date.now()) {
+  const list = (failures.get(ip) || []).filter(t => now - t < FAIL_LIMITS[0].windowMs);
+  if (list.length) failures.set(ip, list); else failures.delete(ip);
+  let wait = 0;
+  for (const { windowMs, max } of FAIL_LIMITS) {
+    const recent = list.filter(t => now - t < windowMs);
+    if (recent.length >= max) wait = Math.max(wait, recent[recent.length - max] + windowMs - now);
+  }
+  return wait > 0 ? Math.ceil(wait / 1000) : 0;
+}
+function recordFailure(ip, now = Date.now()) {
+  const list = failures.get(ip) || [];
+  failures.delete(ip);
+  while (failures.size >= MAX_TRACKED_IPS) failures.delete(failures.keys().next().value);
+  list.push(now);
+  failures.set(ip, list);
+}
+
+/* Decode and normalise the request path BEFORE any access decision.
+   Returns null for anything ambiguous: encoded slashes, backslashes, NUL,
+   dot segments or bad percent-encoding. */
+function safePath(rawUrl) {
+  const raw = String(rawUrl || '').split(/[?#]/)[0];
+  if (!raw.startsWith('/') || /%2f|%5c|%00/i.test(raw)) return null;
+  let p;
+  try { p = decodeURIComponent(raw); } catch { return null; }
+  if (/[\\\0]/.test(p)) return null;
+  if (p.split('/').some(seg => seg === '..' || seg === '.')) return null;
+  return path.posix.normalize(p);
+}
 
 function sign(token) {
   return crypto.createHmac('sha256', SECRET).update(token).digest('hex');
@@ -63,8 +120,11 @@ function validCookie(c) {
 }
 
 function checkPassword(pw) {
-  const h = crypto.scryptSync(String(pw), SALT, 64);
-  return crypto.timingSafeEqual(h, PW_HASH);
+  return new Promise((resolve) => {
+    crypto.scrypt(String(pw), SALT, 64, (err, h) => {
+      resolve(!err && h.length === PW_HASH.length && crypto.timingSafeEqual(h, PW_HASH));
+    });
+  });
 }
 
 function serve(res, code, body, type, headers) {
@@ -73,9 +133,7 @@ function serve(res, code, body, type, headers) {
   res.end(body);
 }
 
-function sendFile(req, res) {
-  let p;
-  try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { p = '/'; }
+function sendFile(p, res) {
   if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT + path.sep)) {
@@ -91,22 +149,33 @@ function sendFile(req, res) {
 }
 
 function handleLogin(req, res) {
+  const ip = clientIp(req);
+  const wait = retryAfter(ip) || ((inFlight.get(ip) || 0) >= MAX_IN_FLIGHT ? 1 : 0);
+  if (wait) {
+    req.resume();
+    serve(res, 429, '{"ok":false}', 'application/json', { 'Retry-After': String(wait), 'Cache-Control': 'no-store' });
+    return;
+  }
+  inFlight.set(ip, (inFlight.get(ip) || 0) + 1);
+  res.on('close', () => {
+    const n = (inFlight.get(ip) || 1) - 1;
+    if (n > 0) inFlight.set(ip, n); else inFlight.delete(ip);
+  });
   let body = '';
   req.on('data', c => { body += c; if (body.length > 1024) req.destroy(); });
-  req.on('end', () => {
+  req.on('end', async () => {
     let pw = '';
     try { pw = String(JSON.parse(body || '{}').password || ''); } catch (e) { /* ignore */ }
-    if (checkPassword(pw)) {
-      fails = 0;
+    if (await checkPassword(pw)) {
       const cookie = makeCookie();
       serve(res, 200, '{"ok":true}', 'application/json', {
         'Set-Cookie': 'twd_session=' + cookie + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + (SESSION_MS / 1000) + '; Secure',
         'Cache-Control': 'no-store',
       });
     } else {
-      fails++;
-      const delay = fails > 20 ? 5000 : 500;
-      setTimeout(() => serve(res, 401, '{"ok":false}', 'application/json', { 'Cache-Control': 'no-store' }), delay);
+      recordFailure(ip);
+      console.log('twd login-failed ip=' + ip);
+      serve(res, 401, '{"ok":false}', 'application/json', { 'Cache-Control': 'no-store' });
     }
   });
 }
@@ -166,9 +235,10 @@ f.onsubmit=function(e){e.preventDefault();err.textContent='';
 </script>
 </body></html>`;
 
-http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://x');
-  if (u.pathname === '/login' && req.method === 'POST') { handleLogin(req, res); return; }
+function handler(req, res) {
+  const p = safePath(req.url);
+  if (p === null) { serve(res, 400, 'bad request', 'text/plain'); return; }
+  if (p === '/login' && req.method === 'POST') { handleLogin(req, res); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     serve(res, 405, 'method not allowed', 'text/plain');
     return;
@@ -176,7 +246,13 @@ http.createServer((req, res) => {
   const cookieHdr = req.headers.cookie || '';
   const pair = cookieHdr.split(';').map(s => s.trim()).find(s => s.startsWith('twd_session='));
   const token = pair ? pair.slice('twd_session='.length) : '';
-  const isPublic = PUBLIC.some(p => u.pathname.startsWith(p));
-  if (isPublic || validCookie(token)) { sendFile(req, res); return; }
+  const isPublic = PUBLIC.some(prefix => p.startsWith(prefix));
+  if (isPublic || validCookie(token)) { sendFile(p, res); return; }
   serve(res, 401, LOGIN_PAGE, 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
-}).listen(PORT, () => console.log('twd auth gate on :' + PORT));
+}
+
+if (require.main === module) {
+  http.createServer(handler).listen(PORT, () => console.log('twd auth gate on :' + PORT));
+}
+
+module.exports = { handler, safePath, clientIp, retryAfter, recordFailure };
