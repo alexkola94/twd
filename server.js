@@ -215,6 +215,7 @@ button{width:100%;margin-top:14px;background:var(--accent);color:var(--on-accent
 button:active{background:var(--accent-deep)}
 .foot{margin-top:24px;color:var(--ink-faint);font-size:10px;letter-spacing:.05em}
 </style>
+<script src="/m.js" defer></script>
 </head>
 <body>
 <div class="gate">
