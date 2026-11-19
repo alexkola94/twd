@@ -15,6 +15,18 @@ docker compose --project-name twd \
   up -d
 ```
 
+Before each release, write one plain Greek line about what changed in
+`release-note.json`, then stamp the release id into `site/index.html` and
+`site/version.json`:
+
+```sh
+APP_VERSION=$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%MZ) node projects/twd/stamp-version.mjs
+```
+
+An open app compares its own id with `/version.json` (3 s after load, every
+5 minutes, on tab return and when back online) and shows a small "Υπάρχει νέα
+έκδοση" bar with a reload button. It never reloads on its own.
+
 Verify that `twd-app-1` is running and that `https://twd.generalsvc.com/`
 returns the login gate (`401` without a session). Browser progress stays on the
 device. Use **Log tools → Export backup** to save a JSON file, then move it

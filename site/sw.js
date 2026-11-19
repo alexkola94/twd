@@ -15,6 +15,8 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
   const r=e.request;
   if(r.method!=='GET')return;
+  // The release check must always reach the server, never this cache.
+  if(new URL(r.url).pathname==='/version.json')return;
   if(r.mode==='navigate'){
     e.respondWith((async()=>{
       try{const n=await fetch(r);if(n.ok){const c=await caches.open(C);c.put('./index.html',n.clone())}return n}

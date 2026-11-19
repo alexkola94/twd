@@ -143,7 +143,8 @@ function sendFile(p, res) {
   fs.readFile(file, (err, buf) => {
     if (err) { serve(res, 404, 'not found', 'text/plain'); return; }
     const ext = path.extname(file).toLowerCase();
-    const cc = (ext === '.html' || ext === '.webmanifest') ? 'no-store' : 'public, max-age=86400';
+    const fresh = ext === '.html' || ext === '.webmanifest' || p === '/version.json';
+    const cc = fresh ? 'no-store' : 'public, max-age=86400';
     serve(res, 200, buf, MIME[ext] || 'application/octet-stream', { 'Cache-Control': cc });
   });
 }

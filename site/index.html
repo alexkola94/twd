@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TWD">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="app-version" content="0635d8ef-20261119T0727Z">
 <title>The Walking Dead · Watch Log</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -365,6 +366,22 @@ body::before { opacity: .035; }
 .navb.active{box-shadow:none}
 .navb.active svg{stroke:var(--accent-text)}
 dialog{padding:24px;border-color:var(--rule);border-radius:24px;box-shadow:var(--lift)}
+/* update-bar:twd:2026-11-19 — a newer release is on the server; sits just above the floating nav. */
+.updbar{position:fixed;z-index:35;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),560px);display:flex;align-items:center;gap:12px;padding:10px 6px 10px 16px;background:var(--paper2);border:1px solid var(--rule-strong);border-radius:var(--r-lg);box-shadow:0 18px 40px -12px #000c;transform:translateX(-50%);transition:opacity 220ms cubic-bezier(.23,1,.32,1),transform 220ms cubic-bezier(.23,1,.32,1)}
+.updbar[hidden]{display:none}
+@starting-style{.updbar{opacity:0;transform:translate(-50%,8px)}}
+.updtext{min-width:0;flex:1}
+.updtext b{display:block;font-size:13px;font-weight:600;color:var(--ink);line-height:1.35}
+.updtext span{display:block;margin-top:2px;font-size:11px;color:var(--ink-dim);line-height:1.45;overflow-wrap:anywhere}
+.updgo{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:var(--r-pill);background:var(--accent);color:var(--on-accent);font:600 13px/1 'Public Sans',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;cursor:pointer;transition:transform 140ms ease-out,background-color 140ms ease}
+.updgo:active{transform:scale(.97);background:var(--accent-deep)}
+.updgo:disabled{opacity:.7;cursor:progress}
+.updx{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--r-pill);background:transparent;color:var(--ink-faint);cursor:pointer}
+.updx svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.updx:active{color:var(--ink)}
+.updgo:focus-visible,.updx:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.updbar{transition:opacity 200ms ease}@starting-style{.updbar{transform:translateX(-50%)}}}
+@media print{.updbar{display:none}}
 </style>
 <script src="/m.js" defer></script>
 </head>
@@ -498,6 +515,12 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 </div>
 
 <div class="iosHint" id="iosHint"><button onclick="this.parentElement.style.display='none'" aria-label="Dismiss">✕</button><b>Install on iPhone</b><br>Safari → Share → Add to Home Screen</div>
+
+<div class="updbar" id="updBar" role="status" aria-live="polite" lang="el" hidden>
+  <div class="updtext"><b>Υπάρχει νέα έκδοση</b><span id="updNote" hidden></span></div>
+  <button type="button" class="updgo" id="updGo">Ανανέωση</button>
+  <button type="button" class="updx" id="updX" aria-label="Αργότερα" title="Αργότερα"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
 
 <dialog id="dlg" aria-labelledby="toolsTitle" aria-describedby="toolsDesc">
   <h3 id="toolsTitle">Log tools</h3>
@@ -719,4 +742,39 @@ $("navNext").onclick=()=>{switchView("homeView");$("jump").click()};
 $("navHome").onclick=()=>{switchView("homeView");f="all";q="";$("search").value="";document.querySelectorAll(".filter").forEach(x=>{let active=x.dataset.f==="all";x.classList.toggle("on",active);x.setAttribute("aria-pressed",String(active))});render();scrollTo({top:0,behavior:"smooth"})};
 progressReady=(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history");if(Array.isArray(w)){watched=new Set(w);localStorage.setItem(KEY,JSON.stringify(w))}else await dbSet("watched",[...watched]);if(Array.isArray(h))localStorage.setItem("twd-watch-history",JSON.stringify(h));render()}catch(e){}})();
 
+</script><script>
+/* New-release check: the page carries its own id (meta app-version); /version.json carries the id on the server.
+   Different id -> show the bar. Never reload on its own: the user decides. */
+(function(){
+  var meta=document.querySelector('meta[name="app-version"]'),cur=meta?meta.content:'dev';
+  var bar=document.getElementById('updBar'),note=document.getElementById('updNote'),go=document.getElementById('updGo'),x=document.getElementById('updX');
+  var KEY='twd.updateDismissed',shown=null;
+  function dismissed(){try{return sessionStorage.getItem(KEY)}catch(e){return null}}
+  function show(d){
+    shown=d.version;
+    var n=typeof d.note==='string'?d.note.trim():'';
+    note.textContent=n?'Νέο: '+n:'';note.hidden=!n;
+    bar.hidden=false;
+  }
+  function check(){
+    if(cur==='dev'||document.visibilityState!=='visible'||navigator.onLine===false)return;
+    fetch('/version.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin'})
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(d){
+        if(!d||typeof d.version!=='string'||!d.version||d.version===cur||d.version===dismissed())return;
+        show(d);
+      }).catch(function(){});
+  }
+  go.onclick=function(){
+    go.disabled=true;go.textContent='Ανανέωση…';
+    var sw=navigator.serviceWorker;
+    Promise.resolve(sw&&sw.getRegistration()).then(function(r){return r&&r.update()}).catch(function(){})
+      .then(function(){location.reload()});
+  };
+  x.onclick=function(){try{sessionStorage.setItem(KEY,shown||'')}catch(e){}bar.hidden=true};
+  setTimeout(check,3000);
+  setInterval(check,5*60*1000);
+  document.addEventListener('visibilitychange',check);
+  window.addEventListener('online',check);
+})();
 </script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}</script></body></html>
