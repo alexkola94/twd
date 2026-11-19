@@ -756,15 +756,24 @@ progressReady=(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history
     note.textContent=n?'Νέο: '+n:'';note.hidden=!n;
     bar.hidden=false;
   }
-  function check(){
+  /* A phone that wakes the page often has no network for the first seconds:
+     a failed check is tried again once after 5 s instead of waiting five minutes. */
+  var retry=0;
+  function check(again){
     if(cur==='dev'||document.visibilityState!=='visible'||navigator.onLine===false)return;
     fetch('/version.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin'})
       .then(function(r){return r.ok?r.json():null})
+      .catch(function(){return null})
       .then(function(d){
-        if(!d||typeof d.version!=='string'||!d.version||d.version===cur||d.version===dismissed())return;
+        if(!d||typeof d.version!=='string'||!d.version){
+          if(again!==false){clearTimeout(retry);retry=setTimeout(function(){check(false)},5000)}
+          return;
+        }
+        if(d.version===cur||d.version===dismissed())return;
         show(d);
-      }).catch(function(){});
+      });
   }
+  function wake(){check()}
   go.onclick=function(){
     go.disabled=true;go.textContent='Ανανέωση…';
     var sw=navigator.serviceWorker;
@@ -772,9 +781,11 @@ progressReady=(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history
       .then(function(){location.reload()});
   };
   x.onclick=function(){try{sessionStorage.setItem(KEY,shown||'')}catch(e){}bar.hidden=true};
-  setTimeout(check,3000);
-  setInterval(check,5*60*1000);
-  document.addEventListener('visibilitychange',check);
-  window.addEventListener('online',check);
+  setTimeout(wake,3000);
+  setInterval(wake,5*60*1000);
+  document.addEventListener('visibilitychange',wake);
+  window.addEventListener('online',wake);
+  window.addEventListener('pageshow',wake);
+  window.addEventListener('focus',wake);
 })();
 </script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}</script></body></html>

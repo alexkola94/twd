@@ -56,3 +56,58 @@ test("/version.json needs a session and is never cached", async () => {
   assert.equal(res.headers["cache-control"], "no-store");
   assert.equal(JSON.parse(body).version, release.version);
 });
+
+/* Runs the page's release-check script in a small fake browser. */
+async function runReleaseCheck(responses) {
+  const { runInNewContext } = await import("node:vm");
+  const script = html.split("<script>").find((part) => part.includes("New-release check")).split("</script>")[0];
+  const timers = [];
+  const listeners = {};
+  const el = () => ({ hidden: true, textContent: "", disabled: false });
+  const nodes = { updBar: el(), updNote: el(), updGo: el(), updX: el() };
+  let calls = 0;
+  const context = {
+    document: {
+      visibilityState: "visible",
+      querySelector: () => ({ content: "build-1" }),
+      getElementById: (id) => nodes[id],
+      addEventListener: (name, fn) => { listeners[name] = fn; },
+    },
+    navigator: { onLine: true },
+    sessionStorage: { getItem: () => null, setItem() {} },
+    fetch: () => {
+      const next = responses[Math.min(calls++, responses.length - 1)];
+      return next === "fail" ? Promise.reject(new TypeError("offline")) : Promise.resolve({ ok: true, json: async () => next });
+    },
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    clearTimeout() {},
+    setInterval() {},
+    Date,
+  };
+  context.window = { addEventListener: (name, fn) => { listeners[name] = fn; } };
+  runInNewContext(script, context);
+  const flush = () => new Promise((r) => setImmediate(r));
+  return { timers, listeners, bar: nodes.updBar, calls: () => calls, flush };
+}
+
+test("a failed release check is tried again after 5 s", async () => {
+  const page = await runReleaseCheck(["fail", { version: "build-2", note: "x" }]);
+  page.timers.shift().fn(); // first check at 3 s
+  await page.flush();
+  assert.equal(page.bar.hidden, true);
+  const retry = page.timers.find((t) => t.ms === 5000);
+  assert.ok(retry, "a retry is scheduled");
+  retry.fn();
+  await page.flush();
+  assert.equal(page.calls(), 2);
+  assert.equal(page.bar.hidden, false);
+});
+
+test("the release check also runs on pageshow and focus", async () => {
+  const page = await runReleaseCheck([{ version: "build-2", note: "" }]);
+  assert.equal(typeof page.listeners.pageshow, "function");
+  assert.equal(typeof page.listeners.focus, "function");
+  page.listeners.focus();
+  await page.flush();
+  assert.equal(page.bar.hidden, false);
+});
