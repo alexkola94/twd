@@ -6,7 +6,6 @@ services:
     security_opt:
       - no-new-privileges:true
     command: ["node", "/app/server.js"]
-    env_file: /root/.srv-twd.env
     volumes:
       - ./site:/app/site:ro
       - ./server.js:/app/server.js:ro

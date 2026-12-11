@@ -6,12 +6,13 @@
 web
 
 ## Stack
-Single self-contained static HTML (no framework). nginx:alpine (`twd-app-1`),
-Caddy basic auth, service-worker offline. Client-side state only
+Single self-contained static HTML (no framework), served by a small Node static
+server (`twd-app-1`) behind Caddy; public, no login; service-worker offline. Client-side state only
 (localStorage + IndexedDB); no backend.
 
 ## Users
-Alex — sole user, private access, iPhone Safari at night, short sessions.
+Alex first, iPhone Safari at night, short sessions. The site is public, so any
+visitor can use it; each browser keeps its own progress.
 
 ## Product Purpose
 Personal chronological rewatch tracker for the whole Walking Dead universe:
@@ -35,7 +36,8 @@ Night-time mobile legibility and one-handed reach matter most.
   confirms replacement, and accepts older v2 backups (which contain no history).
   Reset clears both stores.
 - Views: Home / Browse / Stats. Confidence per entry: high vs estimated.
-- Basic auth in front; service worker offline; no runtime external requests.
+- No login and no server-side accounts; service worker offline; no runtime
+  external requests.
 
 ## Brand Commitments
 - Survivor's-log voice (Alex 2026-10-05), executed as an archival field log,

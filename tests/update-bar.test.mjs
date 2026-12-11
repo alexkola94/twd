@@ -1,14 +1,9 @@
 import assert from "node:assert/strict";
-import { createHmac, scryptSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 
-const SALT = "00112233445566778899aabbccddeeff";
-process.env.TWD_SALT = SALT;
-process.env.TWD_PW_HASH = scryptSync("pw", Buffer.from(SALT, "hex"), 64).toString("hex");
-process.env.TWD_COOKIE_SECRET = "test-secret";
 const { handler } = createRequire(import.meta.url)("../server.js");
 
 const site = new URL("../site/", import.meta.url);
@@ -37,9 +32,9 @@ before(async () => {
 });
 after(() => server.close());
 
-function get(path, cookie) {
+function get(path) {
   return new Promise((resolve, reject) => {
-    http.get({ host: "127.0.0.1", port, path, headers: cookie ? { cookie } : {} }, (res) => {
+    http.get({ host: "127.0.0.1", port, path }, (res) => {
       let body = "";
       res.on("data", (c) => (body += c));
       res.on("end", () => resolve({ res, body }));
@@ -47,11 +42,8 @@ function get(path, cookie) {
   });
 }
 
-test("/version.json needs a session and is never cached", async () => {
-  assert.equal((await get("/version.json")).res.statusCode, 401);
-  const token = "alex|" + (Date.now() + 60000);
-  const cookie = "twd_session=" + token + "." + createHmac("sha256", "test-secret").update(token).digest("hex");
-  const { res, body } = await get("/version.json?t=1", cookie);
+test("/version.json is public and never cached", async () => {
+  const { res, body } = await get("/version.json?t=1");
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["cache-control"], "no-store");
   assert.equal(JSON.parse(body).version, release.version);

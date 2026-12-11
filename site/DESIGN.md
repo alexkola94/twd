@@ -32,16 +32,7 @@ PRODUCT.md; this file owns the visual system only.
 
 Two accents only, both desaturated. Oxblood = the single "done/action" color;
 ochre = "estimated/uncertain". No other hues. A faint paper grain (inline SVG
-feTurbulence, opacity .085) sits over the ground; no scanlines, and no gradients
-except the login gate's fog (below).
-
-**Login gate atmosphere (2026-11-13, asked for by the owner).** Only the login
-page in `server.js` moves on its own. The grain layer shifts by a few pixels
-eight times a second, like film stock, and one fixed fog layer behind the form
-drifts sideways over 48s: three soft radial patches, two in `--ink` at 5–7.5%
-alpha and one in `--accent` at 6%. Both animate `transform` only, sit under the
-form, and stand still under `prefers-reduced-motion`. The log itself
-(`site/index.html`) stays as it was: no fog and no moving grain while reading.
+feTurbulence, opacity .085) sits over the ground; no scanlines and no gradients.
 
 ## Type
 
@@ -83,7 +74,7 @@ only "heading" that speaks; there are no kicker/eyebrow labels.
 
 ## Bans (from craft floor, honoured)
 
-No gradient text; no gradients beyond the login gate's fog; no blur as decoration (only the two floating bars use it); no neon glow; no kicker/eyebrow
+No gradient text; no gradients; no blur as decoration (only the two floating bars use it); no neon glow; no kicker/eyebrow
 above a heading; no side-tab accent border >1px; no conic progress rings; no
 hard offset shadows; no monospace-as-costume; no system display face.
 
