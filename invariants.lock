@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "approvedAt": "2026-12-11T07:34:02.354Z",
+  "files": {
+    "invariants/INVARIANTS.md": "b22e3fdf4592173a28ebe5744b5c41fc52807a0c22f8ad3a83f7276fe62f3482",
+    "invariants/config.json": "d6cf604beb095dd85ba27c78ad584ef6e362cda6ca1d92aed5f21cc86acefd60",
+    "invariants/tests/invariants.test.mjs": "73ea63cdbfe85281dd6baf1373fd8c6f6271c525a6518a257d7accca9126b97f"
+  }
+}
