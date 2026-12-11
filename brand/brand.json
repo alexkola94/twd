@@ -1,0 +1,21 @@
+{
+  "id": "twd",
+  "name": "TWD Watch Log",
+  "option": 3,
+  "direction": "Next frame",
+  "description": "An open frame and forward triangle focus on the next episode without borrowing the series logo.",
+  "selectedBy": "User selection in this chat on 27 October 2026",
+  "source": "twd/concepts/concept-3.svg",
+  "sourceSha256": "228048a50d99eaddc3c2c982ad422fdc339eb82b33de1fb55c0c395b46983032",
+  "assets": {
+    "logo.svg": "228048a50d99eaddc3c2c982ad422fdc339eb82b33de1fb55c0c395b46983032",
+    "logo-horizontal.svg": "354b197a52a27f0a1fa88313a968c2450f52f565572681d2e56370e4873a5872",
+    "logo-dark.svg": "2de1a95957f187dbb1f5ae11dff816ffad2a0bdaa4423f88b4afd978379d9faf",
+    "logo-monochrome.svg": "97a54b41458a73c77d6908109b313c2cf335bc3223abe8c49900285cb2102f47",
+    "logo-inverse.svg": "11d59a14e8ddb090e1e064976438e5486efa53b3702cb5d797eb115e887df533",
+    "icon.svg": "11e62c2950b31c3080e8e2e63ad3712429998ba4e49bc03f2ce6a0abfae3a7f7",
+    "icon-dark.svg": "195713800e276c0e90df1507cd9ab541ceaff01b45e52e6f15aa5cb16f89a970",
+    "icon-monochrome.svg": "318e4227a85078a3fb8c0f1241cb5f3403253f8516175924f0facbfe43494a16",
+    "icon-inverse.svg": "9c3c324899351d46cc7a708d78695d0db9fa26f790c5b67ad96733723a79b7fe"
+  }
+}
