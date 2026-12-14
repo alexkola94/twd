@@ -6,7 +6,7 @@ A chronological watch-progress app for the whole Walking Dead universe (426 entr
 ## Read first
 
 - `docs/capsule.md`: where it runs and what is true live. Read it before any change.
-- `site/PRODUCT.md` and `site/DESIGN.md`: users, data model and the visual system.
+- `PRODUCT.md` and `DESIGN.md`: users, data model and the visual system.
 - `docs/patterns.md`: how to change the page, the service worker and backups.
 - `invariants/INVARIANTS.md`: the locked rules (I1 server keeps nothing, I2 progress stays in the browser).
 

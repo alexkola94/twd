@@ -6,7 +6,7 @@ Skip when: changing the dataset or the state migration (those need their own tas
 ## Design
 
 A dark archival field log: warm ink, oxblood for action and done, ochre for estimated placement. Keep the quiet,
-one-handed night reading, pinch zoom and the canon-vs-estimated honesty markers. Full system: `site/DESIGN.md`.
+one-handed night reading, pinch zoom and the canon-vs-estimated honesty markers. Full system: `DESIGN.md`.
 
 ## Logic and data
 
@@ -16,7 +16,7 @@ serves `/version.json` from cache, so the update bar can see a new release. The 
 
 ## Read first in source
 
-`site/index.html`, `site/sw.js`, `server.js`, `tests/progress-backup.test.mjs`, `site/PRODUCT.md`, `site/DESIGN.md`.
+`site/index.html`, `site/sw.js`, `server.js`, `tests/progress-backup.test.mjs`, `PRODUCT.md`, `DESIGN.md`.
 
 ## Verify
 
