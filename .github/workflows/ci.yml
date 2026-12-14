@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
+      - name: Invariant tests
+        run: node --test "invariants/tests/*.test.mjs"
+      - name: Verify invariants.lock hashes
+        run: |
+          node -e '
+          const fs = require("fs");
+          const crypto = require("crypto");
+          const lock = JSON.parse(fs.readFileSync("invariants.lock", "utf8"));
+          for (const [rel, expected] of Object.entries(lock.files || {})) {
+            const actual = crypto.createHash("sha256").update(fs.readFileSync(rel)).digest("hex");
+            if (actual !== expected) throw new Error(rel + ": hash mismatch");
+          }
+          console.log("Verified " + Object.keys(lock.files || {}).length + " locked files.");
+          '
