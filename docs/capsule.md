@@ -11,7 +11,7 @@ verified_at: 2026-12-11
 Purpose: a Walking Dead chronology and watch-progress app, `https://twd.generalsvc.com/`.
 
 - **Source:** this repository (`alexkola94/twd`) since 2026-12-11. History up to then came over from
-  `projects/twd` in the operator repository `alexkola94/agent_harness_product_driven` (16 commits).
+  `projects/twd` in the operator repository `alexkola94/agentic_workspace` (formerly `agent_harness_product_driven`, 16 commits).
 - **Access:** public since 2026-12-11 (owner decision). No login, cookie or auth settings.
 - **Runtime:** container `twd-app-1`, image `security-node:20261025`, Compose project `twd`, behind Caddy on
   `infra_appnet`. It bind-mounts the VPS clone `/home/deploy/apps/twd` (branch `main`, owner `deploy`), read-only.
