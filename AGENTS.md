@@ -40,6 +40,6 @@ Run all three before you finish a change, and report them by exit code.
 - Never add accounts, cookies, server storage or requests that carry progress (I1, I2).
 - Never change `invariants/` or `invariants.lock` to make a check pass. Fix the code or ask the owner.
 - No server write, deploy or container restart without the owner's explicit yes. The operator repository
-  `alexkola94/agent_harness_product_driven` owns Caddy, the VPS and the release record.
+  `alexkola94/agentic_workspace` owns Caddy, the VPS and the release record.
 - This repository is public. Never commit keys, `.env` files, logs or private notes.
 - Product UI uses SVG icons, no emoji.
