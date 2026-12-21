@@ -59,6 +59,10 @@ only "heading" that speaks; there are no kicker/eyebrow labels.
   (`--bg` / `--paper2` at about 82% over a blur) so the log shows through as it
   scrolls. The nav is a 26px-radius floating bar; the active tab is a filled
   rounded cell with an oxblood icon.
+- **Pull to refresh (2026-12-21).** Pulling down at the top of the log moves the log down, and the brand mark
+  follows at half speed, grows slightly and dims from the top along a hard line; released past the line, the mark
+  loops and the page reloads. The mark keeps its own colours; no spinner, no glow. Reduced motion keeps only the
+  dimming.
 - **Progress** = a 6px rounded rule filled in `--accent` (overall) / `--ochre`
   (per-series, per-season). No rings, no conic gradients, no glow.
 - **Watched state** = oxblood fill on the checkbox + strikethrough + reduced

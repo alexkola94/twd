@@ -382,6 +382,155 @@ dialog{padding:24px;border-color:var(--rule);border-radius:24px;box-shadow:var(-
 .updgo:focus-visible,.updx:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.updbar{transition:opacity 200ms ease}@starting-style{.updbar{transform:translateX(-50%)}}}
 @media print{.updbar{display:none}}
+/* pull-refresh:twd:2026-12-21: pull down at the top of the log (or wheel past the top on desktop) and the brand
+   mark drains, then the page reloads. Between the two markers sits the shared pull-logo-refresh module, copied
+   verbatim: replace it whole, never edit inside it. tests/pull-refresh.test.mjs pins its hash. */
+/* pull-logo-refresh.css:begin */
+/*
+ * pull-logo-refresh
+ * The script only toggles these classes and sets the custom properties below:
+ *   --plr-p     0..1  drain progress (0 = full logo, 1 = fully dimmed)
+ *   --plr-y     px    vertical travel of the logo / floating indicator
+ *   --plr-s     number scale of the logo
+ *   --plr-dim   0..1  opacity of the drained part
+ *   --plr-base  the logo's own transform, re-applied inside ours
+ *   --plr-pull  px    damped pull distance, set on the `stretch` element
+ * Tunables for the floating indicator: --plr-size, --plr-float-bg,
+ * --plr-float-color, --plr-float-shadow, --plr-z.
+ */
+
+/* Stops Chrome Android's native pull-to-refresh from fighting the gesture. */
+html.plr-enabled {
+  overscroll-behavior-y: contain;
+}
+
+/*
+ * The drain: a mask with a hard stop. Above the line the element keeps
+ * --plr-dim of its alpha, below it stays intact. A mask works on <img>,
+ * inline <svg> or any box, without duplicating the logo.
+ * !important: this class is only present during a gesture, and it has to win
+ * over whatever utility or component rule already styles the logo.
+ */
+.plr-logo,
+.plr-float-mark {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, var(--plr-dim, 0.38)) calc(var(--plr-p, 0) * 100%),
+    #000 calc(var(--plr-p, 0) * 100%)
+  ) !important;
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, var(--plr-dim, 0.38)) calc(var(--plr-p, 0) * 100%),
+    #000 calc(var(--plr-p, 0) * 100%)
+  ) !important;
+  -webkit-mask-size: 100% 100% !important;
+  mask-size: 100% 100% !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: 0 0 !important;
+  mask-position: 0 0 !important;
+}
+
+/* The script drives every frame itself; an inherited transition would lag behind the finger. */
+.plr-logo {
+  transition: none !important;
+}
+
+.plr-float {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--plr-z, 2147483000);
+  display: flex;
+  justify-content: center;
+  /* The padding is part of the travel distance, so the chip always lands below the notch. */
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  pointer-events: none;
+}
+
+.plr-float-chip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 50%;
+  /* System colours follow the page's `color-scheme`, so a dark page gets a dark chip. */
+  background: var(--plr-float-bg, Canvas);
+  color: var(--plr-float-color, CanvasText);
+  box-shadow: var(--plr-float-shadow, 0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(128, 128, 128, 0.3));
+}
+
+.plr-float-mark {
+  display: block;
+  width: var(--plr-size, 24px);
+  height: var(--plr-size, 24px);
+}
+
+.plr-float-mark > img,
+.plr-float-mark > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* No fallbackLogo given: a plain disc still shows the drain. */
+.plr-float-mark:empty {
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.plr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plr-logo {
+    transform: translate3d(0, var(--plr-y, 0px), 0) var(--plr-base, translate(0)) scale(var(--plr-s, 1)) !important;
+    will-change: transform;
+  }
+
+  /* Starts fully above the top edge and slides down by --plr-y. */
+  .plr-float {
+    transform: translate3d(0, calc(var(--plr-y, 0px) - 100%), 0);
+    will-change: transform;
+  }
+
+  .plr-float-mark {
+    transform: scale(var(--plr-s, 1));
+  }
+
+  /*
+   * Present only while the pull is non-zero. A transformed element becomes the
+   * containing block of its position:fixed descendants, so pick a stretch
+   * element that has none.
+   */
+  .plr-stretch {
+    transform: translate3d(0, var(--plr-pull, 0px), 0);
+    will-change: transform;
+  }
+}
+
+/* Reduced motion: nothing moves. The indicator fades in place and only the drain remains. */
+@media (prefers-reduced-motion: reduce) {
+  .plr-float {
+    opacity: var(--plr-p, 0);
+  }
+}
+/* pull-logo-refresh.css:end */
+/* The floating stand-in for the mark, shown only when the header mark is off screen, on the log's own paper. */
+:root{--plr-size:28px;--plr-float-bg:var(--paper2);--plr-float-color:var(--ink);--plr-float-shadow:0 18px 40px -12px #000c,0 0 0 1px var(--rule-strong)}
 </style>
 <script src="/m.js" defer></script>
 </head>
@@ -406,8 +555,10 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 ===== END CONTRACT ===== -->
 <div class="app">
 
+<!-- The part of the log that rubber-bands on a pull. The fixed nav stays outside: a moved box re-anchors fixed children. -->
+<div data-plr-stretch>
 <header class="loghead">
-  <div class="logmark"><img src="brand-mark.svg" alt="TWD Watch Log" width="64" height="64"></div>
+  <div class="logmark"><img src="brand-mark.svg" alt="TWD Watch Log" width="64" height="64" data-plr-logo></div>
   <h1>The Walking <br>Dead</h1>
   <div class="logsub"><b>chronological</b> watch log · 426 entries</div>
 </header>
@@ -504,6 +655,7 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
   <div class="seriesgrid" id="statsSeries"></div>
 </div>
 
+</div>
 
   <nav class="bottomnav" aria-label="Watch log sections">
     <button class="navb active" id="navHome"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
@@ -787,5 +939,478 @@ progressReady=(async()=>{try{let w=await dbGet("watched"),h=await dbGet("history
   window.addEventListener('online',wake);
   window.addEventListener('pageshow',wake);
   window.addEventListener('focus',wake);
+})();
+</script><script>
+/* pull-logo-refresh.global.js:begin */
+// @ts-nocheck
+/* GENERATED by build.mjs from pull-logo-refresh.js. Do not edit. */
+(function () {
+'use strict';
+// @ts-nocheck -- vendored file: the public types live in pull-logo-refresh.d.ts, and a host project with
+// checkJs must not fail its type check on these internals.
+/**
+ * pull-logo-refresh
+ *
+ * Pull-to-refresh that "drains" the brand logo from the top as the user pulls
+ * and loops the drain while the refresh is pending. Dependency-free and
+ * framework-agnostic. All styling lives in pull-logo-refresh.css: this file
+ * only toggles classes and sets custom properties through the CSSOM, so it
+ * works under a strict `style-src` CSP. Nothing touches `window` or `document`
+ * at import time, so it can be imported during SSR.
+ *
+ * The option and instance types are declared once, in pull-logo-refresh.d.ts (which TypeScript resolves
+ * for this import path):
+ * @typedef {import('./pull-logo-refresh.js').PlrElementRef} PlrElementRef
+ * @typedef {import('./pull-logo-refresh.js').PlrOptions} PlrOptions
+ * @typedef {import('./pull-logo-refresh.js').PlrInstance} PlrInstance
+ */
+
+const IGNORE = '[data-plr-ignore], input, textarea, select, [contenteditable=""], [contenteditable="true"], ' +
+  '[contenteditable="plaintext-only"], dialog[open], [aria-modal="true"], [role="dialog"], ' +
+  '.leaflet-container, .maplibregl-map, .mapboxgl-map';
+const CLASSES = ['plr-logo', 'plr-active', 'plr-armed', 'plr-refreshing'];
+const PROPS = ['--plr-p', '--plr-y', '--plr-s', '--plr-dim', '--plr-base'];
+/* Replaced elements report display:inline but still accept transforms. */
+const REPLACED = /^(img|svg|canvas|video|object|embed|iframe)$/i;
+
+const SLOP = 8;             // px of movement before the direction is judged
+const SETTLE_MS = 280;
+const SWEEP_MS = 900;       // one way of the loading loop
+const PULSE_MS = 1800;      // reduced-motion loading pulse
+const MIN_REFRESH_MS = 700;
+const MAX_REFRESH_MS = 10000;
+const WHEEL_IDLE_MS = 140;  // no wheel events for this long = release
+const WHEEL_QUIET_MS = 200; // silence required before a wheel pull may start
+const WHEEL_GAIN = 0.6;
+const WHEEL_STEP = 36;      // cap per event, so one mouse notch can never arm
+
+const IDLE = 0, TRACK = 1, PULL = 2, SETTLE = 3, REFRESH = 4;
+const CAPTURE = { capture: true, passive: true };
+const CAPTURE_ACTIVE = { capture: true, passive: false };
+
+/** @type {PlrInstance | null} */
+let current = null;
+
+const num = (value, fallback) => (typeof value === 'number' && isFinite(value) ? value : fallback);
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+/** @param {PlrElementRef | undefined} ref @returns {Element | null} */
+function resolve(ref) {
+  try {
+    const el = typeof ref === 'function' ? ref() : typeof ref === 'string' ? document.querySelector(ref) : ref;
+    return el && el.nodeType === 1 ? /** @type {Element} */ (el) : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function visible(el) {
+  if (!el.isConnected) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 &&
+    r.top < window.innerHeight && r.left < window.innerWidth &&
+    getComputedStyle(el).visibility !== 'hidden';
+}
+
+/* Drop attributes that only exist because of us, so the element ends up byte-identical. */
+function tidy(el, had) {
+  if (!had.cls && !el.classList.length) el.removeAttribute('class');
+  if (!had.style && !el.style.length) el.removeAttribute('style');
+}
+
+const attrs = (el) => ({ cls: el.hasAttribute('class'), style: el.hasAttribute('style') });
+
+/**
+ * @param {PlrOptions} [options]
+ * @returns {PlrInstance}
+ */
+function initPullLogoRefresh(options) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { destroy() {}, refresh() { return Promise.resolve(); } };
+  }
+  if (current) current.destroy();
+
+  const o = options || {};
+  const threshold = Math.max(1, num(o.threshold, 80));
+  /* The damped pull only approaches maxPull, so it has to sit clearly above the threshold. */
+  const maxPull = Math.max(threshold * 1.25, num(o.maxPull, 130));
+  const travel = num(o.logoTravel, 0.5);
+  const grow = num(o.logoScale, 0.14);
+  const dim = Math.min(1, Math.max(0, num(o.dimOpacity, 0.38)));
+  const ignoreSel = o.ignore ? IGNORE + ', ' + o.ignore : IGNORE;
+  const label = o.labels && o.labels.refreshing;
+  const fallback = o.fallbackLogo || {};
+  const onRefresh = typeof o.onRefresh === 'function' ? o.onRefresh : () => window.location.reload();
+  const root = document.documentElement;
+  const rootHad = attrs(root);
+  /* jsdom (unit tests of host apps) has no matchMedia. */
+  const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  root.matches(ignoreSel); // a malformed `ignore` selector throws here, not on the first touch
+
+  let state = IDLE;
+  let source = '';
+  const v = { pull: 0, p: 0, show: 0 }; // damped px, drain progress, floating indicator reveal
+  let target = null, isFloat = false, floatH = 0, targetHad = null;
+  let stretchEl = null, stretchHad = null;
+  let startX = 0, startY = 0, originY = 0, touched = null;
+  let wheelRaw = 0, wheelTimer = 0, lastWheel = -Infinity;
+  let raf = 0, tween = null;
+  let refreshT0 = 0, refreshSeq = 0, refreshDone = false, loopOffset = 0;
+  let warned = false, destroyed = false, sr = null;
+  let waiters = [];
+
+  /* A live region is only announced if it exists before its text changes, so it is created up front
+     and re-created when a client-side router has swapped <body> (or init ran before <body> existed). */
+  function ensureStatus() {
+    if (!label || !document.body || (sr && sr.isConnected)) return;
+    sr = document.createElement('div');
+    sr.className = 'plr-sr';
+    sr.setAttribute('role', 'status');
+    document.body.appendChild(sr);
+  }
+  ensureStatus();
+  if (fallback.src) new Image().src = fallback.src; // warm the cache so the first pull is not blank
+
+  function buildFloat() {
+    const make = (cls) => Object.assign(document.createElement('div'), { className: cls });
+    const wrap = make('plr-float'), chip = make('plr-float-chip'), mark = make('plr-float-mark');
+    wrap.setAttribute('aria-hidden', 'true');
+    if (fallback.html) {
+      mark.innerHTML = fallback.html;
+    } else if (fallback.src) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.draggable = false;
+      img.src = fallback.src;
+      mark.appendChild(img);
+    }
+    if (fallback.size > 0) wrap.style.setProperty('--plr-size', fallback.size + 'px');
+    chip.appendChild(mark);
+    wrap.appendChild(chip);
+    return wrap;
+  }
+
+  function acquire() {
+    const el = resolve(o.logo);
+    ensureStatus();
+    if (el && visible(el)) {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'inline' && !REPLACED.test(el.localName) && !warned) {
+        warned = true;
+        console.warn('[pull-logo-refresh] the logo is display:inline, so it cannot move or scale. Make it inline-block.', el);
+      }
+      target = el;
+      isFloat = false;
+      targetHad = attrs(el);
+      /* Our transform rule replaces the element's own; re-apply that one inside ours. */
+      if (cs.transform && cs.transform !== 'none') el.style.setProperty('--plr-base', cs.transform);
+      el.classList.add('plr-logo');
+    } else {
+      target = buildFloat();
+      isFloat = true;
+      document.body.appendChild(target);
+      floatH = target.offsetHeight;
+    }
+    target.style.setProperty('--plr-dim', String(dim));
+    stretchEl = resolve(o.stretch);
+    stretchHad = stretchEl && attrs(stretchEl);
+  }
+
+  function release() {
+    if (target && isFloat) {
+      target.remove();
+    } else if (target) {
+      CLASSES.forEach((c) => target.classList.remove(c));
+      PROPS.forEach((k) => target.style.removeProperty(k));
+      tidy(target, targetHad);
+    }
+    if (stretchEl) {
+      stretchEl.classList.remove('plr-stretch');
+      stretchEl.style.removeProperty('--plr-pull');
+      tidy(stretchEl, stretchHad);
+    }
+    target = stretchEl = null;
+  }
+
+  function render() {
+    if (!target) return;
+    const k = Math.min(1, isFloat ? v.show : v.pull / threshold);
+    /* Classes are re-asserted every frame: frameworks that own className wipe them on re-render. */
+    target.classList.add(isFloat ? 'plr-float' : 'plr-logo', 'plr-active');
+    target.classList.toggle('plr-armed', state === PULL && v.pull >= threshold);
+    target.classList.toggle('plr-refreshing', state === REFRESH);
+    target.style.setProperty('--plr-p', v.p.toFixed(4));
+    target.style.setProperty('--plr-y', (isFloat ? v.show * floatH : v.pull * travel).toFixed(2) + 'px');
+    target.style.setProperty('--plr-s', (1 + grow * k).toFixed(4));
+    if (stretchEl) {
+      /* The class comes off at rest: a transformed ancestor re-anchors position:fixed descendants. */
+      const on = v.pull > 0.05;
+      stretchEl.classList.toggle('plr-stretch', on);
+      if (on) stretchEl.style.setProperty('--plr-pull', v.pull.toFixed(2) + 'px');
+      else stretchEl.style.removeProperty('--plr-pull');
+    }
+  }
+
+  function schedule() {
+    if (!raf && !destroyed) raf = requestAnimationFrame(frame);
+  }
+
+  function animate(to, done) {
+    tween = { t0: performance.now(), from: Object.assign({}, v), to, done };
+    schedule();
+  }
+
+  function frame(now) {
+    raf = 0;
+    /* An SPA re-render can replace the logo mid-refresh; pick up the new node or fall back. */
+    if (target && !target.isConnected) { release(); acquire(); }
+    if (tween) {
+      const k = Math.min(1, Math.max(0, (now - tween.t0) / SETTLE_MS));
+      const e = 1 - Math.pow(1 - k, 3);
+      Object.keys(tween.to).forEach((key) => { v[key] = tween.from[key] + (tween.to[key] - tween.from[key]) * e; });
+      if (k === 1) {
+        const done = tween.done;
+        tween = null;
+        if (done) done();
+      }
+    }
+    if (state === REFRESH) {
+      const t = Math.max(0, now - refreshT0);
+      if (reduced.matches) {
+        /* No travelling line under reduced motion: the whole logo breathes between dim and full. */
+        v.p = 1;
+        target.style.setProperty('--plr-dim', (dim + (1 - dim) * (0.5 - 0.5 * Math.cos((t / PULSE_MS) * 2 * Math.PI))).toFixed(3));
+      } else {
+        const phase = t + loopOffset;
+        const f = easeInOut((phase % SWEEP_MS) / SWEEP_MS);
+        v.p = Math.floor(phase / SWEEP_MS) % 2 ? f : 1 - f;
+      }
+      if ((refreshDone && t >= MIN_REFRESH_MS) || t >= MAX_REFRESH_MS) settle();
+    }
+    render();
+    if (tween || state === REFRESH) schedule();
+  }
+
+  function cleanup() {
+    release();
+    state = IDLE;
+    v.pull = v.p = v.show = 0;
+    const done = waiters;
+    waiters = [];
+    done.forEach((fn) => fn());
+  }
+
+  function settle() {
+    if (state === REFRESH) {
+      refreshSeq++;
+      if (sr) sr.textContent = '';
+      if (target) target.style.setProperty('--plr-dim', String(dim));
+    }
+    state = SETTLE;
+    animate({ pull: 0, p: 0, show: 0 }, cleanup);
+  }
+
+  function startRefresh() {
+    const seq = ++refreshSeq;
+    const done = () => { if (seq === refreshSeq) refreshDone = true; };
+    const failed = (err) => { console.error('[pull-logo-refresh] onRefresh failed', err); done(); };
+    state = REFRESH;
+    refreshDone = false;
+    refreshT0 = performance.now();
+    /* Armed logos are fully drained, so the loop opens with the refill; a programmatic refresh opens with the drain. */
+    loopOffset = v.p >= 0.5 ? 0 : SWEEP_MS;
+    if (sr) sr.textContent = label;
+    animate({ pull: 0, show: 1 });
+    try {
+      Promise.resolve(onRefresh()).then(done, failed);
+    } catch (err) {
+      failed(err);
+    }
+  }
+
+  function engage(from) {
+    acquire();
+    state = PULL;
+    source = from;
+  }
+
+  /** @param {number} raw undamped distance in px */
+  function setPull(raw) {
+    const wasArmed = v.pull >= threshold;
+    v.pull = maxPull * (1 - Math.exp(-raw / maxPull)); // 1:1 at first, progressively stiffer
+    v.p = Math.min(1, v.pull / threshold);
+    v.show = v.p + (Math.max(0, v.pull - threshold) / threshold) * 0.3;
+    /* vibrate() before any tap is blocked by Chrome with a console warning. */
+    const activated = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    if (!wasArmed && v.pull >= threshold && o.haptics !== false && navigator.vibrate && activated) {
+      try { navigator.vibrate(8); } catch (err) { /* not worth failing a gesture over */ }
+    }
+    schedule();
+  }
+
+  /* True when the gesture must be left to the page: ignored region, or something on the way up is scrolled. */
+  function blocked(e) {
+    const path = e.composedPath ? e.composedPath() : [];
+    for (let i = 0; i < path.length; i++) {
+      const n = path[i];
+      if (n.nodeType !== 1) continue;
+      if (n.matches(ignoreSel)) return true;
+      /* scrollTop can be non-zero on overflow:hidden boxes; only user-scrollable ones count. */
+      if (n.scrollTop > 0 && /^(auto|scroll|overlay)$/.test(getComputedStyle(n).overflowY)) return true;
+    }
+    const doc = document.scrollingElement || root;
+    return window.scrollY > 0 || doc.scrollTop > 0;
+  }
+
+  const isDisabled = () => typeof o.disabled === 'function' && !!o.disabled();
+  const touchPulling = () => state === PULL && source === 'touch';
+
+  /* Touch events keep firing on the element the finger went down on, but once a re-render detaches that
+     element they no longer reach `document`. Listening on the element itself keeps the gesture alive. */
+  function follow(node) {
+    const each = (fn) => ['touchmove', 'touchend', 'touchcancel'].forEach((type) => fn.call(touched, type, onDetached, CAPTURE_ACTIVE));
+    if (touched) each(touched.removeEventListener);
+    touched = node;
+    if (touched) each(touched.addEventListener);
+  }
+
+  function onDetached(e) {
+    if (!e.target.isConnected) (e.type === 'touchmove' ? onTouchMove : onTouchEnd)(e);
+  }
+
+  function onTouchStart(e) {
+    if (state === TRACK) state = IDLE;
+    /* A second finger means pinch or two-finger scroll; a fresh touch while still pulling means an end was lost. */
+    if (touchPulling()) { settle(); return; }
+    if (e.touches.length !== 1 || state !== IDLE || isDisabled() || blocked(e)) return;
+    root.classList.add('plr-enabled'); // routers that swap <html> attributes drop it between pages
+    follow(e.target);
+    state = TRACK;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }
+
+  function onTouchMove(e) {
+    if (state !== TRACK && !touchPulling()) return;
+    const t = e.touches[0];
+    if (state === TRACK) {
+      const dx = t.clientX - startX, dy = t.clientY - startY;
+      if (Math.hypot(dx, dy) < SLOP) return;
+      if (!(dy > 0 && dy > Math.abs(dx) * 1.5)) { state = IDLE; return; }
+      originY = t.clientY; // pull starts at zero here, so nothing jumps by the slop distance
+      engage('touch');
+    }
+    if (e.cancelable) e.preventDefault();
+    setPull(Math.max(0, t.clientY - originY));
+  }
+
+  function onTouchEnd(e) {
+    if (!e.touches.length) follow(null);
+    if (state === TRACK) state = IDLE;
+    if (!touchPulling() || e.touches.length) return;
+    if (e.type === 'touchend' && v.pull >= threshold) startRefresh();
+    else settle();
+  }
+
+  function onWheelIdle() {
+    if (state !== PULL || source !== 'wheel') return;
+    if (v.pull >= threshold) startRefresh();
+    else settle();
+  }
+
+  function onWheel(e) {
+    const now = performance.now();
+    const quiet = now - lastWheel >= WHEEL_QUIET_MS;
+    lastWheel = now;
+    if (e.ctrlKey) return; // pinch-zoom on trackpads
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (state === IDLE) {
+      /* `quiet` keeps scroll momentum that arrives at the top from turning into a refresh. */
+      if (!quiet || dy >= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || isDisabled() || blocked(e)) return;
+      wheelRaw = 0;
+      engage('wheel');
+    } else if (state !== PULL || source !== 'wheel') {
+      return;
+    }
+    wheelRaw = Math.max(0, wheelRaw + Math.max(-WHEEL_STEP, Math.min(WHEEL_STEP, -dy * WHEEL_GAIN)));
+    setPull(wheelRaw);
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(onWheelIdle, WHEEL_IDLE_MS);
+  }
+
+  /* Capture phase, so app code that stops propagation cannot hide a gesture from us.
+     touchmove alone is non-passive: it is the only event that ever calls preventDefault. */
+  const listeners = [
+    [document, 'touchstart', onTouchStart, CAPTURE],
+    [document, 'touchmove', onTouchMove, CAPTURE_ACTIVE],
+    [document, 'touchend', onTouchEnd, CAPTURE],
+    [document, 'touchcancel', onTouchEnd, CAPTURE],
+  ];
+  if (o.wheel !== false) listeners.push([window, 'wheel', onWheel, CAPTURE]);
+  listeners.forEach((l) => l[0].addEventListener(l[1], l[2], l[3]));
+  root.classList.add('plr-enabled');
+
+  /** @type {PlrInstance} */
+  const api = {
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      listeners.forEach((l) => l[0].removeEventListener(l[1], l[2], l[3]));
+      follow(null);
+      cancelAnimationFrame(raf);
+      clearTimeout(wheelTimer);
+      raf = 0;
+      tween = null;
+      refreshSeq++;
+      cleanup();
+      if (sr) sr.remove();
+      root.classList.remove('plr-enabled');
+      tidy(root, rootHad);
+      if (current === api) current = null;
+    },
+    refresh() {
+      if (state === IDLE && !destroyed) {
+        acquire();
+        startRefresh();
+      }
+      return new Promise((done) => { if (state === IDLE) done(); else waiters.push(done); });
+    },
+  };
+  current = api;
+  return api;
+}
+
+window.PullLogoRefresh = { init: initPullLogoRefresh };
+})();
+/* pull-logo-refresh.global.js:end */
+</script><script>
+/* Pull-to-refresh wiring. Pulling down at the top of the log drains the brand mark, then reloads the page the
+   way the update bar's button does. It only reloads: progress is read back from this browser's storage on load,
+   and nothing here sends, resets or migrates it. */
+(function(){
+  if(!window.PullLogoRefresh)return;
+  var tools=document.getElementById('dlg');
+  function wait(ms){return new Promise(function(done){setTimeout(done,ms)})}
+  /* Offline with no service worker in control, a reload would leave an error page instead of the log. */
+  function stranded(){var sw=navigator.serviceWorker;return navigator.onLine===false&&!(sw&&sw.controller)}
+  function reloadLog(){
+    var sw=navigator.serviceWorker;
+    var update=Promise.resolve(sw&&sw.getRegistration()).then(function(r){return r&&r.update()}).catch(function(){});
+    /* Let the mark loop at least once the pull is released, and never wait long for a slow network.
+       The promise stays open after the reload so the loop runs until the new page replaces this one. */
+    return Promise.all([Promise.race([update,wait(4000)]),wait(700)])
+      .then(function(){location.reload();return new Promise(function(){})});
+  }
+  window.PullLogoRefresh.init({
+    logo:'[data-plr-logo]',
+    fallbackLogo:{src:'brand-mark.svg'},
+    stretch:'[data-plr-stretch]',
+    logoTravel:-0.5, /* the mark sits inside the stretched log, so this makes it follow at half speed */
+    ignore:'.bottomnav,.updbar,.iosHint',
+    disabled:function(){return !!(tools&&tools.open)||stranded()},
+    onRefresh:reloadLog,
+    labels:{refreshing:'Refreshing the log'}
+  });
 })();
 </script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}</script></body></html>

@@ -14,6 +14,12 @@ One static page with an inline episode dataset. Progress lives in `localStorage`
 JSON export/import (v3 keeps history; v2 imports without history). The service worker gives offline use and never
 serves `/version.json` from cache, so the update bar can see a new release. The server only serves files.
 
+Pull to refresh (at the top of the log, touch or wheel) is the shared `pull-logo-refresh` module, inlined in
+`site/index.html` between `pull-logo-refresh.css:begin/end` and `pull-logo-refresh.global.js:begin/end` because the
+page may load no script but `/m.js` (I2). It is copied verbatim: replace a whole block and its hash in
+`tests/pull-refresh.test.mjs`, never edit inside it. The wiring script after it only updates the service worker and
+reloads; it must not read or write progress. The fixed nav stays outside the `data-plr-stretch` wrapper.
+
 ## Read first in source
 
 `site/index.html`, `site/sw.js`, `server.js`, `tests/progress-backup.test.mjs`, `PRODUCT.md`, `DESIGN.md`.
