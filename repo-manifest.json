@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "twd",
+  "tier": "live",
+  "kind": "private-utility",
+  "stack": ["HTML", "CSS", "JavaScript", "Node.js", "Docker"],
+  "commands": {
+    "check": "node --test tests/*.test.mjs invariants/tests/*.test.mjs"
+  },
+  "live": {
+    "url": "https://twd.generalsvc.com/",
+    "health": "https://twd.generalsvc.com/"
+  },
+  "deploy": "vps",
+  "capsule": "agentic_workspace:knowledge/projects/twd.md"
+}
